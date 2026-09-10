@@ -50,6 +50,9 @@ button,label.file{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px
 button:hover,label.file:hover{border-color:var(--accent);color:var(--accent)}
 button:focus-visible,label.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+button[disabled]{opacity:.55;cursor:default}
+.flash{font-size:12.5px;color:var(--accent);background:var(--accent-soft);
+  padding:6px 12px;border-radius:8px}
 
 /* ── the scorecard: the honest number, given the most weight ── */
 .record{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;
@@ -131,7 +134,9 @@ footer b{color:var(--fg)}
       <div class="sub" id="meta"></div>
     </div>
     <div class="tools">
-      <label class="file" tabindex="0">تحميل ملف أحدث
+      <span id="flash" class="flash" hidden></span>
+      <button id="reload">تحديث</button>
+      <label class="file" tabindex="0">من ملف
         <input type="file" id="file" accept="application/json">
       </label>
       <button id="theme" aria-label="تبديل السمة">◐</button>
@@ -422,5 +427,37 @@ $('#theme').addEventListener('click', ()=>{
   document.documentElement.setAttribute('data-theme', dark?'light':'dark');
 });
 
+/* The deployed copy fetches the sibling latest.json, so refreshing the numbers is a
+   data-only redeploy rather than a rebuild of the page. Opened from file:// that
+   fetch is blocked by the origin rules, and the copy embedded at build time is what
+   makes the page work at all there — so embedded is the fallback, never the source
+   of truth on a server. */
+async function refresh(silent){
+  const btn = $('#reload');
+  if(!silent){ btn.disabled = true; btn.textContent = 'جاري التحديث…'; }
+  try{
+    const r = await fetch('./latest.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    const next = await r.json();
+    if(!next.candidates) throw new Error('الملف مش فيه جدول المرشحين');
+    D = next; paint();
+    if(!silent) flash('تم التحديث');
+  }catch(e){
+    if(!silent) flash('مفيش ملف أحدث جنب الصفحة');
+  }finally{
+    btn.disabled = false; btn.textContent = 'تحديث';
+  }
+}
+
+function flash(msg){
+  const el = $('#flash');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(flash.t);
+  flash.t = setTimeout(()=>{ el.hidden = true; }, 2600);
+}
+
+$('#reload').addEventListener('click', ()=>refresh(false));
+
 paint();
+refresh(true);   // silent on load: file:// will fail and that is not an error there
 </script>
