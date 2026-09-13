@@ -1,0 +1,86 @@
+name: Daily EGX run
+
+# Runs the notebook after the Cairo close on trading days (Sun–Thu), commits the
+# rebuilt web/ (+ today's snapshot and report) and pushes. Vercel is connected to
+# this repo with Root Directory = web, so the push is what redeploys the site —
+# no laptop, no Vercel token.
+#
+# EGX closes 14:30 Cairo. 13:00 UTC = 16:00 Cairo in summer / 15:00 in winter.
+on:
+  schedule:
+    - cron: '0 13 * * 0-4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TZ: Africa/Cairo
+      PYTHONIOENCODING: utf-8
+      PLOTLY_RENDERER: json      # fig.show() must never try to open a browser here
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Restore price-history cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/history
+          key: history-${{ github.run_id }}
+          restore-keys: history-
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt nbconvert ipykernel
+
+      - name: Run the notebook
+        run: |
+          jupyter nbconvert --to notebook --execute egx_analysis.ipynb \
+            --output /tmp/executed.ipynb \
+            --ExecutePreprocessor.timeout=2400 \
+            --ExecutePreprocessor.allow_errors=True
+
+      - name: Fail on any cell error
+        run: |
+          python - <<'EOF'
+          import json, sys
+          nb = json.load(open('/tmp/executed.ipynb', encoding='utf-8'))
+          bad = [(i, o) for i, c in enumerate(nb['cells']) if c['cell_type'] == 'code'
+                 for o in c.get('outputs', []) if o.get('output_type') == 'error']
+          for i, o in bad:
+              print(f'--- cell {i}: {o.get("ename")}: {o.get("evalue")}')
+              print('\n'.join(o.get('traceback', []))[-3000:])
+          sys.exit(1 if bad else 0)
+          EOF
+
+      - name: Keep the executed notebook for debugging
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: executed-notebook
+          path: /tmp/executed.ipynb
+          retention-days: 7
+
+      - name: Commit the rebuilt site and today's records
+        run: |
+          git config user.name  'egx-bot'
+          git config user.email 'egx-bot@users.noreply.github.com'
+          git add web snapshots reports
+          if git diff --cached --quiet; then
+            echo 'nothing changed'
+          else
+            git commit -m "Daily run $(date +%F)"
+            git push
+          fi

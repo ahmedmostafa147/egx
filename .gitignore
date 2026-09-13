@@ -3,6 +3,6 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 api/
-web/latest.json
-web/index.html
-web/symbols/
+# web/index.html, web/latest.json and web/symbols/ ARE committed: Vercel deploys them from git
+.vercel/
+.env*
