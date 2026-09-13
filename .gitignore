@@ -5,3 +5,4 @@ __pycache__/
 api/
 web/latest.json
 web/index.html
+web/symbols/

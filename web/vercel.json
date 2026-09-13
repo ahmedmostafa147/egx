@@ -1,20 +1,23 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": "A folder of static files. No framework, no build step — Vercel serves what is here.",
   "framework": null,
   "buildCommand": null,
   "outputDirectory": ".",
   "cleanUrls": true,
   "headers": [
     {
-      "//": "The page fetches latest.json on every load. Caching it would defeat that: the whole point of a data-only redeploy is that the next open shows the new numbers, and a CDN holding yesterday's copy for an hour would silently serve stale prices with a fresh timestamp printed on them.",
       "source": "/latest.json",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {
-      "//": "The HTML changes only when the template does, but it embeds a fallback copy of the data, so it must not be held either.",
+      "source": "/symbols/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
