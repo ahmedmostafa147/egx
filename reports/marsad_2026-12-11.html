@@ -1,0 +1,391 @@
+<title>مرصد البورصة المصرية</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#FBF9F5; --surface:#FFFFFF; --raise:#F4F1EB; --line:#E4DFD4;
+  --fg:#1A1D1F; --muted:#6E675C; --faint:#9A9184;
+  --accent:#12726F; --accent-soft:#DCEDEC;
+  --gain:#2F7D55; --gain-soft:#E4F1E9; --loss:#B33F36; --loss-soft:#F8E6E4; --warn:#9A6B14; --warn-soft:#F7EEDA;
+  --band:#BFD9D8; --shadow:0 1px 2px rgba(26,29,31,.06),0 8px 24px -16px rgba(26,29,31,.25);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#0D1317; --surface:#141C21; --raise:#1B252B; --line:#26333A;
+    --fg:#E7EDEF; --muted:#8FA1AB; --faint:#697D88;
+    --accent:#3FB3AE; --accent-soft:#12312F;
+    --gain:#4FAE79; --gain-soft:#14291F; --loss:#D46A60; --loss-soft:#2E1A18; --warn:#C99B3E; --warn-soft:#2A2113;
+    --band:#274B4A; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -16px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#0D1317; --surface:#141C21; --raise:#1B252B; --line:#26333A;
+  --fg:#E7EDEF; --muted:#8FA1AB; --faint:#697D88;
+  --accent:#3FB3AE; --accent-soft:#12312F;
+  --gain:#4FAE79; --gain-soft:#14291F; --loss:#D46A60; --loss-soft:#2E1A18; --warn:#C99B3E; --warn-soft:#2A2113;
+  --band:#274B4A; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -16px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box}
+html{direction:rtl}
+body{margin:0;background:var(--ink);color:var(--fg);
+  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
+  font-size:15px;line-height:1.7;direction:rtl;text-align:right;-webkit-font-smoothing:antialiased}
+.num,.mono{font-family:"IBM Plex Mono","Consolas",monospace;font-variant-numeric:tabular-nums;
+  direction:ltr;unicode-bidi:isolate;display:inline-block}
+.wrap{max-width:980px;margin:0 auto;padding:22px 18px 70px}
+
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;
+  padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px;margin-top:3px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-inline-end:6px;vertical-align:1px}
+.dot.on{background:var(--gain)}.dot.off{background:var(--faint)}
+button{font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--fg);transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button[disabled]{opacity:.55;cursor:default}
+.flash{font-size:12.5px;color:var(--accent);background:var(--accent-soft);padding:6px 12px;border-radius:8px}
+
+h2{font-size:18px;margin:28px 0 4px;letter-spacing:-.01em}
+.lede{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:70ch}
+.lede b{color:var(--fg);font-weight:600}
+
+/* ── the five cards ── */
+.cards{display:grid;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:16px 18px;display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:720px){.card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.card .top{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.card .rk{font-size:12px;color:var(--faint)}
+.card .sym{font-size:22px;font-weight:700;letter-spacing:.01em;cursor:pointer}
+.card .sym:hover{color:var(--accent)}
+.card .nm{font-size:12.5px;color:var(--muted)}
+.card .px{font-size:22px;font-weight:700;margin-inline-start:auto}
+.card .px .num{font-size:13px;margin-inline-start:6px}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.lv{border-radius:10px;padding:9px 11px;background:var(--raise)}
+.lv .k{font-size:11.5px;color:var(--faint)}
+.lv .v{font-size:17px;font-weight:700;margin-top:1px}
+.lv .s{font-size:11.5px;color:var(--muted)}
+.lv.stop{background:var(--loss-soft)}.lv.stop .v{color:var(--loss)}
+.lv.tp{background:var(--gain-soft)}.lv.tp .v{color:var(--gain)}
+.odds{font-size:13px;color:var(--muted);margin-top:8px}
+.odds b{color:var(--fg);font-weight:600}
+.why{border-inline-start:3px solid var(--accent-soft);padding-inline-start:12px;align-self:start}
+.why .k{font-size:12px;color:var(--faint);font-weight:600;margin-bottom:4px}
+.why ul{margin:0;padding:0;list-style:none;font-size:13.5px}
+.why li{padding:2px 0}
+.why li::before{content:"•";color:var(--accent);margin-inline-end:7px}
+.up{color:var(--gain);font-weight:600}.down{color:var(--loss);font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;
+  background:var(--raise);color:var(--muted);border:1px solid var(--line)}
+.pill.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
+.pill.no{background:transparent;color:var(--loss);border-color:var(--loss)}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:14px;background:var(--surface);
+  border:1px solid var(--line);border-radius:14px}
+
+/* ── symbol lookup ── */
+.symform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.symform input{flex:0 1 300px;font:inherit;font-size:16px;padding:10px 14px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface);color:var(--fg);text-transform:uppercase}
+.symform input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.symform button.go{background:var(--accent);color:#fff;border-color:transparent;font-weight:600;padding:10px 18px}
+.symform button.go:hover{color:#fff;filter:brightness(1.08)}
+.sheet{margin-top:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);
+  box-shadow:var(--shadow);padding:18px 20px 20px;animation:in .18s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.sheet .head{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:baseline;justify-content:space-between;
+  padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sheet .head h3{margin:0;font-size:22px;letter-spacing:-.02em}
+.sheet .head .nm{color:var(--muted);font-size:13px;margin-inline-start:10px;font-weight:400}
+.sheet .head .px{font-size:24px;font-weight:700}
+.sheet .head .px .num{font-size:14px;margin-inline-start:8px}
+.sheet .close{font-size:12.5px;padding:5px 12px}
+.sheet h4{font-size:12.5px;color:var(--faint);letter-spacing:.05em;margin:20px 0 8px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+.kv{background:var(--raise);border-radius:10px;padding:9px 12px}
+.kv .k{font-size:11.5px;color:var(--faint)}
+.kv .v{font-size:16px;font-weight:600;margin-top:1px}
+.kv .s{font-size:11.5px;color:var(--muted);margin-top:1px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;
+  border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.verdict .big{font-size:32px;font-weight:700;line-height:1;letter-spacing:-.03em}
+.verdict .lede{margin:0}
+.warn{background:var(--warn-soft);border:1px solid var(--line);border-radius:10px;padding:9px 13px;
+  font-size:13.5px;color:var(--warn);margin-top:10px}
+.err{padding:16px;color:var(--loss);font-size:14px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:max-content;min-width:100%;font-size:13px}
+th,td{padding:8px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--raise);font-size:11.5px;font-weight:600;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+.ci{position:relative;width:200px;height:22px;display:inline-block;vertical-align:middle}
+.ci .track{position:absolute;inset:9px 0 auto;height:4px;background:var(--line);border-radius:2px}
+.ci .band{position:absolute;top:9px;height:4px;background:var(--band);border-radius:2px}
+.ci .tick{position:absolute;top:4px;width:2px;height:14px;background:var(--accent);border-radius:1px}
+.ci .be{position:absolute;top:1px;width:1px;height:20px;background:var(--loss);opacity:.85}
+.ci .be::after{content:"";position:absolute;top:-3px;left:-2px;width:5px;height:5px;border-radius:50%;background:var(--loss)}
+.cival{font-size:11px;color:var(--faint);margin-inline-start:8px}
+
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;max-width:80ch}
+footer b{color:var(--fg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>مرصد البورصة المصرية</h1>
+      <div class="sub" id="meta"></div>
+    </div>
+    <div class="sub">
+      <span id="flash" class="flash" hidden></span>
+      <button id="reload">تحديث</button>
+      <button id="theme" aria-label="تبديل السمة">◐</button>
+    </div>
+  </header>
+
+  <h2 id="h-five">خمسة أسهم لبكرة</h2>
+  <p class="lede" id="five-lede"></p>
+  <div class="cards" id="five"></div>
+
+  <h2>حلّل أي سهم</h2>
+  <p class="lede">اكتب الرمز واضغط. أو اضغط على رمز في الكروت اللي فوق.</p>
+  <form class="symform" id="symform" autocomplete="off">
+    <input id="sym" list="symlist" placeholder="مثلاً COMI" spellcheck="false">
+    <datalist id="symlist"></datalist>
+    <button type="submit" class="go">حلّل</button>
+  </form>
+  <div id="sheet"></div>
+
+  <footer>
+    <p><b>الاحتمال هنا مقيس مش متوقَّع:</b> بندوّر في تاريخ السهم على أيام كان فيها في وضع مشابه لوضعه
+    النهاردة، ونشوف كام مرة اليوم اللي بعده لمس +٥%. <b>«لمس»</b> يعني أعلى سعر في الجلسة وصل — اقتناصه
+    محتاج أمر بيع محدد جاهز قبل الافتتاح، لأن معظم مرات اللمس بترجع قبل الإقفال.</p>
+    <p>الأسعار خارج ساعات التداول هي إغلاق آخر جلسة، وشرط الدخول لازم يتأكد لحظياً عند الافتتاح.
+    <b>أداة تصفية كمية لأغراض البحث — ليست توصية استثمارية ولا تنبؤاً.</b></p>
+  </footer>
+</div>
+
+<script id="data" type="application/json">{"api_version":"1.0","generated_at":"2026-12-11T08:23:07","market_open":false,"data_freshness":"السوق مقفول — الأسعار إغلاق آخر جلسة","universe":{"scanned":289,"eligible":194,"tradeable":131},"market":{"score":57.1,"env":"إيجابية","emoji":"🟩","up":113,"down":118,"flat":58,"breadth_pct":48.9,"total_value":5795849276.4589,"avg_rsi":47.0,"overbought":7,"oversold":7,"pct_above_ema50":26.7,"components":{"اتساع السوق":19.6,"المشاركة":8.0,"عدم التشبع":19.5,"السيولة":10.0}},"candidates":[{"rank":1,"symbol":"INFI","name":"Ismailia National Food Industries","industry":"Food: Specialty/Candy","close":141.82,"change_pct":-3.4581,"score":70.7,"rsi":53.1258,"vol_ratio":1.81,"entry_low":140.69,"entry_high":142.53,"stop_loss":129.85,"sl_pct":-8.44,"sl_basis":"ATR ×1.2","target1":164.24,"t1_pct":15.81,"t1_basis":"BB علوي","t1_is_52w_high":false,"target2":178.25,"t2_pct":25.69,"rr_ratio":1.87,"atr_pct":7.03,"p_t1_first":23.1,"p_t1_lo":10.5,"p_t1_hi":38.9,"p_emp":20.0,"p_model":28.2,"sigma_d":4.86,"p_t1_d1":0.0,"p_t1_d3":5.0,"median_days_to_t1":7.0,"breakeven_p":34.8,"ev_pct":5.02,"ev_lo":1.97,"ci_clears_be":true,"n_cases":20.0,"confidence":"متوسطة","prob_reliable":true,"value_traded":100902519.06},{"rank":2,"symbol":"MPCO","name":"Mansourah Poultry Co.","industry":"Agricultural Commodities/Milling","close":2.21,"change_pct":5.2381,"score":74.7,"rsi":63.0734,"vol_ratio":2.4,"entry_low":2.19,"entry_high":2.22,"stop_loss":2.04,"sl_pct":-7.78,"sl_basis":"EMA50 ⊕","target1":2.58,"t1_pct":16.74,"t1_basis":"قمة شهر","t1_is_52w_high":false,"target2":3.02,"t2_pct":36.65,"rr_ratio":2.15,"atr_pct":5.24,"p_t1_first":20.7,"p_t1_lo":9.5,"p_t1_hi":35.0,"p_emp":20.0,"p_model":22.2,"sigma_d":4.36,"p_t1_d1":0.0,"p_t1_d3":4.0,"median_days_to_t1":4.0,"breakeven_p":31.7,"ev_pct":3.86,"ev_lo":1.11,"ci_clears_be":true,"n_cases":25.0,"confidence":"متوسطة","prob_reliable":true,"value_traded":317541233.36},{"rank":3,"symbol":"CCRS","name":"Gulf Canadian Real Estate Investment Co.","industry":"Real Estate Development","close":2.4,"change_pct":3.0043,"score":73.6,"rsi":67.2436,"vol_ratio":1.22,"entry_low":2.38,"entry_high":2.41,"stop_loss":2.24,"sl_pct":-6.51,"sl_basis":"ATR ×1.2","target1":2.89,"t1_pct":20.42,"t1_basis":"قمة 3 شهور","t1_is_52w_high":false,"target2":3.15,"t2_pct":31.25,"rr_ratio":3.13,"atr_pct":5.43,"p_t1_first":20.4,"p_t1_lo":7.4,"p_t1_hi":37.8,"p_emp":23.1,"p_model":17.4,"sigma_d":4.9,"p_t1_d1":0.0,"p_t1_d3":0.0,"median_days_to_t1":8.0,"breakeven_p":24.2,"ev_pct":3.69,"ev_lo":0.19,"ci_clears_be":true,"n_cases":13.0,"confidence":"منخفضة","prob_reliable":true,"value_traded":36479772.0},{"rank":4,"symbol":"MOSC","name":"Misr Oils & Soap Co.","industry":"Agricultural Commodities/Milling","close":280.01,"change_pct":1.8033,"score":82.3,"rsi":52.2351,"vol_ratio":2.69,"entry_low":277.77,"entry_high":281.41,"stop_loss":262.71,"sl_pct":-6.18,"sl_basis":"BB سفلي","target1":309.1,"t1_pct":10.39,"t1_basis":"قمة شهر","t1_is_52w_high":false,"target2":329.0,"t2_pct":17.5,"rr_ratio":1.68,"atr_pct":6.08,"p_t1_first":32.0,"p_t1_lo":16.6,"p_t1_hi":49.7,"p_emp":29.4,"p_model":35.6,"sigma_d":4.34,"p_t1_d1":5.9,"p_t1_d3":11.8,"median_days_to_t1":8.0,"breakeven_p":37.3,"ev_pct":2.13,"ev_lo":-0.42,"ci_clears_be":false,"n_cases":17.0,"confidence":"منخفضة","prob_reliable":true,"value_traded":5551478.26},{"rank":5,"symbol":"SNFC","name":"Sharkia National Food","industry":"Agricultural Commodities/Milling","close":12.06,"change_pct":1.7722,"score":77.8,"rsi":72.4104,"vol_ratio":1.56,"entry_low":11.96,"entry_high":12.12,"stop_loss":11.77,"sl_pct":-2.4,"sl_basis":"قاع اليوم","target1":12.99,"t1_pct":7.71,"t1_basis":"قمة 52 أسبوع","t1_is_52w_high":true,"target2":13.77,"t2_pct":14.17,"rr_ratio":3.22,"atr_pct":2.16,"p_t1_first":17.9,"p_t1_lo":7.1,"p_t1_hi":32.2,"p_emp":22.7,"p_model":9.1,"sigma_d":1.43,"p_t1_d1":9.1,"p_t1_d3":13.6,"median_days_to_t1":3.0,"breakeven_p":23.7,"ev_pct":-0.24,"ev_lo":-1.33,"ci_clears_be":false,"n_cases":22.0,"confidence":"متوسطة","prob_reliable":true,"value_traded":17200635.3}],"next_session":[{"rank":1,"symbol":"COPR","name":"Cooper for Commercial Investment & Real Estate Development","close":0.446,"ns_target":0.45,"ns_t_pct":1.57,"ns_basis":"أعلى اليوم","ns_stop":0.44,"ns_sl_pct":-1.37,"ns_rr":1.15,"p_hit":36.8,"p_hit_lo":28.9,"p_hit_hi":45.5,"p_stop":41.6,"ns_ev":0.01,"ns_ev_net":-0.39,"pays_costs":false,"n_cases":125,"confidence":"عالية"},{"rank":2,"symbol":"EEII","name":"El Arabia Engineering Industries","close":2.05,"ns_target":2.1,"ns_t_pct":2.44,"ns_basis":"أعلى اليوم","ns_stop":2.02,"ns_sl_pct":-1.27,"ns_rr":1.92,"p_hit":34.7,"p_hit_lo":28.7,"p_hit_hi":41.4,"p_stop":34.3,"ns_ev":0.41,"ns_ev_net":0.01,"pays_costs":true,"n_cases":213,"confidence":"عالية"},{"rank":3,"symbol":"ARAB","name":"Arab Developers Holding","close":0.263,"ns_target":0.27,"ns_t_pct":1.52,"ns_basis":"أعلى اليوم","ns_stop":0.26,"ns_sl_pct":-0.99,"ns_rr":1.53,"p_hit":33.9,"p_hit_lo":27.2,"p_hit_hi":41.4,"p_stop":33.3,"ns_ev":0.19,"ns_ev_net":-0.21,"pays_costs":false,"n_cases":168,"confidence":"عالية"},{"rank":4,"symbol":"MOSC","name":"Misr Oils & Soap Co.","close":280.01,"ns_target":292.97,"ns_t_pct":4.63,"ns_basis":"أعلى اليوم","ns_stop":276.81,"ns_sl_pct":-1.14,"ns_rr":4.05,"p_hit":21.8,"p_hit_lo":15.8,"p_hit_hi":29.3,"p_stop":45.1,"ns_ev":0.5,"ns_ev_net":0.1,"pays_costs":true,"n_cases":142,"confidence":"عالية"},{"rank":5,"symbol":"ACGC","name":"Arab Cotton Ginning Co.","close":13.69,"ns_target":14.02,"ns_t_pct":2.4,"ns_basis":"BB علوي","ns_stop":13.55,"ns_sl_pct":-1.04,"ns_rr":2.31,"p_hit":18.3,"p_hit_lo":13.9,"p_hit_hi":23.7,"p_stop":43.3,"ns_ev":-0.01,"ns_ev_net":-0.41,"pays_costs":false,"n_cases":240,"confidence":"عالية"},{"rank":6,"symbol":"EBSC","name":"Osool ESB Securities Brokerage","close":1.74,"ns_target":1.88,"ns_t_pct":8.05,"ns_basis":"قمة شهر ⊕","ns_stop":1.7,"ns_sl_pct":-2.02,"ns_rr":3.99,"p_hit":11.3,"p_hit_lo":7.1,"p_hit_hi":17.3,"p_stop":51.0,"ns_ev":-0.12,"ns_ev_net":-0.52,"pays_costs":false,"n_cases":151,"confidence":"عالية"},{"rank":7,"symbol":"INFI","name":"Ismailia National Food Industries","close":141.82,"ns_target":150.9,"ns_t_pct":6.4,"ns_basis":"أعلى اليوم","ns_stop":138.83,"ns_sl_pct":-2.11,"ns_rr":3.04,"p_hit":9.2,"p_hit_lo":6.0,"p_hit_hi":13.8,"p_stop":22.1,"ns_ev":0.12,"ns_ev_net":-0.28,"pays_costs":false,"n_cases":217,"confidence":"عالية"},{"rank":8,"symbol":"CSAG","name":"Canal Shipping Agencies Co.","close":37.5,"ns_target":39.21,"ns_t_pct":4.55,"ns_basis":"BB علوي","ns_stop":36.16,"ns_sl_pct":-3.58,"ns_rr":1.27,"p_hit":6.9,"p_hit_lo":4.4,"p_hit_hi":10.6,"p_stop":3.8,"ns_ev":0.18,"ns_ev_net":-0.22,"pays_costs":false,"n_cases":262,"confidence":"عالية"}],"tomorrow":{"pct":5.0,"rows":[{"rank":1,"symbol":"EBSC","name":"Osool ESB Securities Brokerage","industry":"Investment Banks/Brokers","close":1.74,"change_pct":0.578,"entry_high":1.75,"stop":1.61,"stop_pct":-7.47,"stop_basis":"EMA50","target1":1.83,"t1_pct":5.0,"target2":1.92,"t2_pct":10.34,"t2_basis":"قمة شهر","rr1":0.67,"rr2":1.38,"p_touch":26.5,"p_touch_lo":20.1,"p_touch_hi":34.0,"p_close":9.9,"n":151,"lift":2.23,"market_base":11.88,"ev":-4.17,"vol_ratio":4.71,"rsi":64.3422,"reasons":["السعر فوق المتوسطين 50 و200 — الاتجاه العام صاعد","حجم النهاردة 4.7× المتوسط — سيولة داخلة بقوة","RSI 64: زخم صاعد بدون تشبع","MACD فوق خط الإشارة","تاريخياً: في 151 يوم مشابه لوضعه النهاردة، لمس +5% في اليوم التالي 26% من المرات (2.2× معدل السوق) وأغلق فوقه 10%","السوق إيجابية (57/100) — 49% من الأسهم صاعدة"]},{"rank":2,"symbol":"MOSC","name":"Misr Oils & Soap Co.","industry":"Agricultural Commodities/Milling","close":280.01,"change_pct":1.8033,"entry_high":281.41,"stop":262.71,"stop_pct":-6.18,"stop_basis":"BB سفلي","target1":294.01,"t1_pct":5.0,"target2":309.1,"t2_pct":10.39,"t2_basis":"قمة شهر","rr1":0.81,"rr2":1.68,"p_touch":24.6,"p_touch_lo":18.3,"p_touch_hi":32.3,"p_close":4.2,"n":142,"lift":2.07,"market_base":11.88,"ev":-3.43,"vol_ratio":2.69,"rsi":52.2351,"reasons":["اتجاه صاعد كامل: السعر فوق EMA20 و50 و200 والمتوسطات مرتبة","حجم النهاردة 2.7× المتوسط — سيولة داخلة بقوة","RSI 52: متوازن، فيه مساحة للصعود","MACD تحت خط الإشارة","تاريخياً: في 142 يوم مشابه لوضعه النهاردة، لمس +5% في اليوم التالي 25% من المرات (2.1× معدل السوق) وأغلق فوقه 4%","السوق إيجابية (57/100) — 49% من الأسهم صاعدة"]},{"rank":3,"symbol":"MBEG","name":"MB for Engineering & Contracting","industry":"Wholesale Distributors","close":6.25,"change_pct":-0.6359,"entry_high":6.28,"stop":5.7,"stop_pct":-8.8,"stop_basis":"ATR ×1.2","target1":6.56,"t1_pct":5.0,"target2":7.45,"t2_pct":19.2,"t2_basis":"قمة شهر","rr1":0.57,"rr2":2.18,"p_touch":24.1,"p_touch_lo":17.7,"p_touch_hi":31.9,"p_close":10.2,"n":137,"lift":2.03,"market_base":11.88,"ev":-5.47,"vol_ratio":0.73,"rsi":61.5928,"reasons":["اتجاه صاعد كامل: السعر فوق EMA20 و50 و200 والمتوسطات مرتبة","RSI 62: زخم صاعد بدون تشبع","MACD فوق خط الإشارة","تاريخياً: في 137 يوم مشابه لوضعه النهاردة، لمس +5% في اليوم التالي 24% من المرات (2.0× معدل السوق) وأغلق فوقه 10%","السوق إيجابية (57/100) — 49% من الأسهم صاعدة"]},{"rank":4,"symbol":"MPCO","name":"Mansourah Poultry Co.","industry":"Agricultural Commodities/Milling","close":2.21,"change_pct":5.2381,"entry_high":2.22,"stop":2.04,"stop_pct":-7.69,"stop_basis":"EMA50 ⊕","target1":2.32,"t1_pct":5.0,"target2":2.58,"t2_pct":16.74,"t2_basis":"قمة شهر","rr1":0.65,"rr2":2.18,"p_touch":19.8,"p_touch_lo":14.7,"p_touch_hi":26.1,"p_close":9.6,"n":187,"lift":1.67,"market_base":11.88,"ev":-5.18,"vol_ratio":2.4,"rsi":63.0734,"reasons":["السعر فوق المتوسطين 50 و200 — الاتجاه العام صاعد","حجم النهاردة 2.4× المتوسط — سيولة داخلة بقوة","RSI 63: زخم صاعد بدون تشبع","MACD فوق خط الإشارة","أغلق النهاردة +5.2% — الزخم موجود","تاريخياً: في 187 يوم مشابه لوضعه النهاردة، لمس +5% في اليوم التالي 20% من المرات (1.7× معدل السوق) وأغلق فوقه 10%","السوق إيجابية (57/100) — 49% من الأسهم صاعدة"]},{"rank":5,"symbol":"GIHD","name":"Gharbia Islamic Housing Development","industry":"Homebuilding","close":54.45,"change_pct":10.6258,"entry_high":54.72,"stop":51.08,"stop_pct":-6.19,"stop_basis":"EMA50","target1":57.17,"t1_pct":5.0,"target2":78.75,"t2_pct":44.63,"t2_basis":"قمة 3 شهور","rr1":0.81,"rr2":7.21,"p_touch":19.2,"p_touch_lo":14.5,"p_touch_hi":24.9,"p_close":6.8,"n":219,"lift":1.62,"market_base":11.88,"ev":-4.04,"vol_ratio":3.51,"rsi":59.9322,"reasons":["السعر فوق المتوسطين 50 و200 — الاتجاه العام صاعد","حجم النهاردة 3.5× المتوسط — سيولة داخلة بقوة","RSI 60: زخم صاعد بدون تشبع","MACD فوق خط الإشارة","أغلق النهاردة +10.6% — الزخم موجود","تاريخياً: في 219 يوم مشابه لوضعه النهاردة، لمس +5% في اليوم التالي 19% من المرات (1.6× معدل السوق) وأغلق فوقه 7%","السوق إيجابية (57/100) — 49% من الأسهم صاعدة"]}]},"fixed_move":{"pct":5.0,"rows":[{"rank":1,"symbol":"MOIL","name":"Maridive & Oil Services SAE","industry":"Oilfield Services/Equipment","close":0.678,"stop":0.67,"stop_pct":-1.18,"stop_basis":"EMA50","target1":0.71,"t1_pct":5.0,"target2":0.75,"t2_pct":10.62,"rr1":4.24,"rr2":9.0,"p_touch":3.7,"p_touch_lo":1.8,"p_touch_hi":7.4,"p_close":1.6,"give_back":57.1,"lift":0.31,"ev":-0.95,"n":191,"confidence":"عالية","market_base":11.88},{"rank":2,"symbol":"SNFC","name":"Sharkia National Food","industry":"Agricultural Commodities/Milling","close":12.06,"stop":11.77,"stop_pct":-2.4,"stop_basis":"قاع اليوم","target1":12.66,"t1_pct":5.0,"target2":13.29,"t2_pct":10.2,"rr1":2.08,"rr2":4.25,"p_touch":14.9,"p_touch_lo":10.3,"p_touch_hi":21.0,"p_close":7.7,"give_back":48.0,"lift":1.25,"ev":-1.3,"n":168,"confidence":"عالية","market_base":11.88},{"rank":3,"symbol":"FAITA","name":"Faisal Islamic Bank of Egypt","industry":"Regional Banks","close":1.02,"stop":1.0,"stop_pct":-1.96,"stop_basis":"EMA20 ⊕","target1":1.07,"t1_pct":5.0,"target2":1.12,"t2_pct":9.8,"rr1":2.55,"rr2":5.0,"p_touch":0.0,"p_touch_lo":0.0,"p_touch_hi":2.6,"p_close":0.0,"give_back":null,"lift":0.0,"ev":-1.96,"n":146,"confidence":"عالية","market_base":11.88},{"rank":4,"symbol":"FWRY","name":"Fawry For Banking Technology And Electronic Payment","industry":"Packaged Software","close":18.5,"stop":18.02,"stop_pct":-2.59,"stop_basis":"قاع اليوم","target1":19.43,"t1_pct":5.0,"target2":20.4,"t2_pct":10.27,"rr1":1.93,"rr2":3.97,"p_touch":7.3,"p_touch_lo":4.8,"p_touch_hi":11.0,"p_close":3.6,"give_back":50.0,"lift":0.61,"ev":-2.04,"n":275,"confidence":"عالية","market_base":11.88},{"rank":5,"symbol":"EAST","name":"Eastern Company","industry":"Tobacco","close":33.81,"stop":32.87,"stop_pct":-2.78,"stop_basis":"EMA50","target1":35.5,"t1_pct":5.0,"target2":37.27,"t2_pct":10.23,"rr1":1.8,"rr2":3.68,"p_touch":7.0,"p_touch_lo":4.3,"p_touch_hi":11.3,"p_close":5.2,"give_back":26.7,"lift":0.59,"ev":-2.24,"n":213,"confidence":"عالية","market_base":11.88},{"rank":6,"symbol":"FAIT","name":"Faisal Islamic Bank of Egypt","industry":"Regional Banks","close":48.2,"stop":47.01,"stop_pct":-2.47,"stop_basis":"EMA20","target1":50.61,"t1_pct":5.0,"target2":53.14,"t2_pct":10.25,"rr1":2.02,"rr2":4.15,"p_touch":2.7,"p_touch_lo":1.2,"p_touch_hi":5.7,"p_close":1.8,"give_back":33.3,"lift":0.23,"ev":-2.27,"n":223,"confidence":"عالية","market_base":11.88},{"rank":7,"symbol":"ETRS","name":"Egyptian Transport And Commercial Services Co. (Egytrans Nosco)","industry":"Other Transportation","close":11.61,"stop":11.15,"stop_pct":-3.96,"stop_basis":"قاع اليوم","target1":12.19,"t1_pct":5.0,"target2":12.8,"t2_pct":10.25,"rr1":1.26,"rr2":2.59,"p_touch":17.5,"p_touch_lo":12.7,"p_touch_hi":23.6,"p_close":8.7,"give_back":50.0,"lift":1.47,"ev":-2.39,"n":183,"confidence":"عالية","market_base":11.88},{"rank":8,"symbol":"RAYA","name":"Raya Holding for Financial Investments SAE","industry":"Information Technology Services","close":6.45,"stop":6.18,"stop_pct":-4.19,"stop_basis":"EMA50","target1":6.77,"t1_pct":5.0,"target2":7.11,"t2_pct":10.23,"rr1":1.19,"rr2":2.44,"p_touch":15.3,"p_touch_lo":10.9,"p_touch_hi":21.2,"p_close":9.0,"give_back":41.4,"lift":1.29,"ev":-2.78,"n":189,"confidence":"عالية","market_base":11.88},{"rank":9,"symbol":"TMGH","name":"Talaat Moustafa Group Holding","industry":"Real Estate Development","close":87.65,"stop":84.99,"stop_pct":-3.03,"stop_basis":"EMA50 ⊕","target1":92.03,"t1_pct":5.0,"target2":96.63,"t2_pct":10.25,"rr1":1.65,"rr2":3.38,"p_touch":2.5,"p_touch_lo":1.2,"p_touch_hi":5.4,"p_close":2.5,"give_back":0.0,"lift":0.21,"ev":-2.83,"n":238,"confidence":"عالية","market_base":11.88},{"rank":10,"symbol":"HRHO","name":"EFG Holding S.A.E.","industry":"Investment Banks/Brokers","close":26.4,"stop":25.46,"stop_pct":-3.56,"stop_basis":"EMA50","target1":27.72,"t1_pct":5.0,"target2":29.11,"t2_pct":10.27,"rr1":1.4,"rr2":2.88,"p_touch":5.4,"p_touch_lo":2.8,"p_touch_hi":9.9,"p_close":2.4,"give_back":55.6,"lift":0.45,"ev":-3.1,"n":168,"confidence":"عالية","market_base":11.88},{"rank":11,"symbol":"ACGC","name":"Arab Cotton Ginning Co.","industry":"Agricultural Commodities/Milling","close":13.69,"stop":13.22,"stop_pct":-3.43,"stop_basis":"BB سفلي","target1":14.37,"t1_pct":5.0,"target2":15.09,"t2_pct":10.23,"rr1":1.46,"rr2":2.98,"p_touch":3.8,"p_touch_lo":2.0,"p_touch_hi":7.0,"p_close":2.1,"give_back":44.4,"lift":0.32,"ev":-3.11,"n":240,"confidence":"عالية","market_base":11.88},{"rank":12,"symbol":"MOSC","name":"Misr Oils & Soap Co.","industry":"Agricultural Commodities/Milling","close":280.01,"stop":262.71,"stop_pct":-6.18,"stop_basis":"BB سفلي","target1":294.01,"t1_pct":5.0,"target2":309.1,"t2_pct":10.39,"rr1":0.81,"rr2":1.68,"p_touch":24.6,"p_touch_lo":18.3,"p_touch_hi":32.3,"p_close":4.2,"give_back":82.9,"lift":2.07,"ev":-3.43,"n":142,"confidence":"عالية","market_base":11.88},{"rank":13,"symbol":"ZEOT","name":"Extracted Oils & Derivatives Co.","industry":"Agricultural Commodities/Milling","close":13.13,"stop":12.51,"stop_pct":-4.72,"stop_basis":"EMA20","target1":13.79,"t1_pct":5.0,"target2":14.48,"t2_pct":10.28,"rr1":1.06,"rr2":2.18,"p_touch":12.8,"p_touch_lo":9.4,"p_touch_hi":17.3,"p_close":4.8,"give_back":62.9,"lift":1.08,"ev":-3.48,"n":273,"confidence":"عالية","market_base":11.88},{"rank":14,"symbol":"AIFI","name":"Atlas for Investment & Food Industries SAE","industry":"Agricultural Commodities/Milling","close":2.64,"stop":2.51,"stop_pct":-4.92,"stop_basis":"EMA20","target1":2.77,"t1_pct":5.0,"target2":2.91,"t2_pct":10.23,"rr1":1.02,"rr2":2.08,"p_touch":14.0,"p_touch_lo":9.8,"p_touch_hi":19.6,"p_close":7.3,"give_back":48.1,"lift":1.18,"ev":-3.53,"n":193,"confidence":"عالية","market_base":11.88},{"rank":15,"symbol":"CSAG","name":"Canal Shipping Agencies Co.","industry":"Other Transportation","close":37.5,"stop":35.93,"stop_pct":-4.19,"stop_basis":"EMA50 ⊕","target1":39.38,"t1_pct":5.0,"target2":41.35,"t2_pct":10.27,"rr1":1.19,"rr2":2.45,"p_touch":6.5,"p_touch_lo":4.1,"p_touch_hi":10.1,"p_close":2.7,"give_back":58.8,"lift":0.55,"ev":-3.59,"n":262,"confidence":"عالية","market_base":11.88},{"rank":16,"symbol":"OCPH","name":"October Pharma Co.","industry":"Pharmaceuticals: Major","close":188.95,"stop":179.1,"stop_pct":-5.21,"stop_basis":"قاع شهر","target1":198.4,"t1_pct":5.0,"target2":208.32,"t2_pct":10.25,"rr1":0.96,"rr2":1.97,"p_touch":15.8,"p_touch_lo":9.8,"p_touch_hi":24.4,"p_close":4.2,"give_back":73.3,"lift":1.33,"ev":-3.6,"n":95,"confidence":"عالية","market_base":11.88},{"rank":17,"symbol":"MICH","name":"Misr Chemical Industries Ltd.","industry":"Chemicals: Specialty","close":44.0,"stop":42.05,"stop_pct":-4.43,"stop_basis":"قاع اليوم ⊕","target1":46.2,"t1_pct":5.0,"target2":48.51,"t2_pct":10.25,"rr1":1.13,"rr2":2.31,"p_touch":5.4,"p_touch_lo":3.0,"p_touch_hi":9.7,"p_close":2.7,"give_back":50.0,"lift":0.45,"ev":-3.92,"n":184,"confidence":"عالية","market_base":11.88},{"rank":18,"symbol":"AFDI","name":"Alahly For Development & Investment","industry":"Investment Banks/Brokers","close":50.15,"stop":47.55,"stop_pct":-5.18,"stop_basis":"EMA50 ⊕","target1":52.66,"t1_pct":5.0,"target2":55.29,"t2_pct":10.25,"rr1":0.97,"rr2":1.98,"p_touch":11.8,"p_touch_lo":8.2,"p_touch_hi":16.7,"p_close":4.5,"give_back":61.5,"lift":0.99,"ev":-3.98,"n":221,"confidence":"عالية","market_base":11.88},{"rank":19,"symbol":"GIHD","name":"Gharbia Islamic Housing Development","industry":"Homebuilding","close":54.45,"stop":51.08,"stop_pct":-6.19,"stop_basis":"EMA50","target1":57.17,"t1_pct":5.0,"target2":78.75,"t2_pct":44.63,"rr1":0.81,"rr2":7.21,"p_touch":19.2,"p_touch_lo":14.5,"p_touch_hi":24.9,"p_close":6.8,"give_back":64.3,"lift":1.62,"ev":-4.04,"n":219,"confidence":"عالية","market_base":11.88},{"rank":20,"symbol":"EBSC","name":"Osool ESB Securities Brokerage","industry":"Investment Banks/Brokers","close":1.74,"stop":1.61,"stop_pct":-7.47,"stop_basis":"EMA50","target1":1.83,"t1_pct":5.0,"target2":1.92,"t2_pct":10.34,"rr1":0.67,"rr2":1.38,"p_touch":26.5,"p_touch_lo":20.1,"p_touch_hi":34.0,"p_close":9.9,"give_back":62.5,"lift":2.23,"ev":-4.17,"n":151,"confidence":"عالية","market_base":11.88},{"rank":21,"symbol":"MPRC","name":"Egyptian Media Production City","industry":"Movies/Entertainment","close":38.05,"stop":36.14,"stop_pct":-5.02,"stop_basis":"BB سفلي","target1":39.95,"t1_pct":5.0,"target2":41.95,"t2_pct":10.25,"rr1":1.0,"rr2":2.04,"p_touch":8.1,"p_touch_lo":4.7,"p_touch_hi":13.5,"p_close":4.7,"give_back":41.7,"lift":0.68,"ev":-4.21,"n":149,"confidence":"عالية","market_base":11.88},{"rank":22,"symbol":"ARAB","name":"Arab Developers Holding","industry":"Real Estate Development","close":0.263,"stop":0.25,"stop_pct":-4.94,"stop_basis":"EMA50","target1":0.28,"t1_pct":5.0,"target2":0.29,"t2_pct":10.27,"rr1":1.01,"rr2":2.08,"p_touch":7.1,"p_touch_lo":4.1,"p_touch_hi":12.1,"p_close":3.0,"give_back":58.3,"lift":0.6,"ev":-4.23,"n":168,"confidence":"عالية","market_base":11.88},{"rank":23,"symbol":"CIEB","name":"Credit Agricole Egypt","industry":"Major Banks","close":23.53,"stop":22.44,"stop_pct":-4.63,"stop_basis":"BB سفلي","target1":24.71,"t1_pct":5.0,"target2":25.95,"t2_pct":10.28,"rr1":1.08,"rr2":2.22,"p_touch":2.7,"p_touch_lo":1.2,"p_touch_hi":5.7,"p_close":1.3,"give_back":50.0,"lift":0.23,"ev":-4.37,"n":224,"confidence":"عالية","market_base":11.88},{"rank":24,"symbol":"SAUD","name":"Al Baraka Bank Egypt","industry":"Regional Banks","close":23.7,"stop":22.46,"stop_pct":-5.23,"stop_basis":"EMA20","target1":24.89,"t1_pct":5.0,"target2":26.13,"t2_pct":10.25,"rr1":0.96,"rr2":1.96,"p_touch":7.7,"p_touch_lo":4.8,"p_touch_hi":12.2,"p_close":2.9,"give_back":62.5,"lift":0.65,"ev":-4.44,"n":207,"confidence":"عالية","market_base":11.88},{"rank":25,"symbol":"ISMA","name":"Ismailia Misr Poultry","industry":"Agricultural Commodities/Milling","close":20.19,"stop":19.0,"stop_pct":-5.89,"stop_basis":"قاع اليوم","target1":21.2,"t1_pct":5.0,"target2":22.42,"t2_pct":11.05,"rr1":0.85,"rr2":1.88,"p_touch":13.1,"p_touch_lo":8.0,"p_touch_hi":20.8,"p_close":6.5,"give_back":50.0,"lift":1.1,"ev":-4.46,"n":107,"confidence":"عالية","market_base":11.88},{"rank":26,"symbol":"ETEL","name":"Telecom Egypt","industry":"Major Telecommunications","close":135.02,"stop":128.16,"stop_pct":-5.08,"stop_basis":"قاع شهر ⊕","target1":141.77,"t1_pct":5.0,"target2":148.86,"t2_pct":10.25,"rr1":0.98,"rr2":2.02,"p_touch":5.1,"p_touch_lo":2.7,"p_touch_hi":9.3,"p_close":1.7,"give_back":66.7,"lift":0.43,"ev":-4.57,"n":178,"confidence":"عالية","market_base":11.88},{"rank":27,"symbol":"MPCI","name":"Memphis Pharmaceutical & Chemical Industries","industry":"Pharmaceuticals: Major","close":317.1,"stop":297.34,"stop_pct":-6.23,"stop_basis":"BB سفلي","target1":332.96,"t1_pct":5.0,"target2":364.15,"t2_pct":14.84,"rr1":0.8,"rr2":2.38,"p_touch":12.9,"p_touch_lo":8.4,"p_touch_hi":19.5,"p_close":3.6,"give_back":72.2,"lift":1.09,"ev":-4.78,"n":139,"confidence":"عالية","market_base":11.88},{"rank":28,"symbol":"EFID","name":"Edita Food Industries SAE","industry":"Food: Specialty/Candy","close":21.3,"stop":20.06,"stop_pct":-5.82,"stop_basis":"EMA50","target1":22.37,"t1_pct":5.0,"target2":23.49,"t2_pct":10.28,"rr1":0.86,"rr2":1.77,"p_touch":6.9,"p_touch_lo":4.0,"p_touch_hi":11.7,"p_close":2.3,"give_back":66.7,"lift":0.58,"ev":-5.07,"n":174,"confidence":"عالية","market_base":11.88},{"rank":29,"symbol":"CCRS","name":"Gulf Canadian Real Estate Investment Co.","industry":"Real Estate Development","close":2.4,"stop":2.24,"stop_pct":-6.67,"stop_basis":"ATR ×1.2","target1":2.52,"t1_pct":5.0,"target2":2.89,"t2_pct":20.42,"rr1":0.75,"rr2":3.06,"p_touch":12.9,"p_touch_lo":7.7,"p_touch_hi":20.8,"p_close":3.0,"give_back":76.9,"lift":1.09,"ev":-5.16,"n":101,"confidence":"عالية","market_base":11.88},{"rank":30,"symbol":"MPCO","name":"Mansourah Poultry Co.","industry":"Agricultural Commodities/Milling","close":2.21,"stop":2.04,"stop_pct":-7.69,"stop_basis":"EMA50 ⊕","target1":2.32,"t1_pct":5.0,"target2":2.58,"t2_pct":16.74,"rr1":0.65,"rr2":2.18,"p_touch":19.8,"p_touch_lo":14.7,"p_touch_hi":26.1,"p_close":9.6,"give_back":51.4,"lift":1.67,"ev":-5.18,"n":187,"confidence":"عالية","market_base":11.88},{"rank":31,"symbol":"IDRE","name":"Ismailia Development & Real Estate Co.","industry":"Homebuilding","close":40.18,"stop":37.82,"stop_pct":-5.87,"stop_basis":"قاع شهر","target1":42.19,"t1_pct":5.0,"target2":44.63,"t2_pct":11.08,"rr1":0.85,"rr2":1.89,"p_touch":5.8,"p_touch_lo":3.2,"p_touch_hi":10.0,"p_close":2.1,"give_back":63.6,"lift":0.49,"ev":-5.24,"n":191,"confidence":"عالية","market_base":11.88},{"rank":32,"symbol":"MBEG","name":"MB for Engineering & Contracting","industry":"Wholesale Distributors","close":6.25,"stop":5.7,"stop_pct":-8.8,"stop_basis":"ATR ×1.2","target1":6.56,"t1_pct":5.0,"target2":7.45,"t2_pct":19.2,"rr1":0.57,"rr2":2.18,"p_touch":24.1,"p_touch_lo":17.7,"p_touch_hi":31.9,"p_close":10.2,"give_back":57.6,"lift":2.03,"ev":-5.47,"n":137,"confidence":"عالية","market_base":11.88},{"rank":33,"symbol":"SUGR","name":"Delta Sugar","industry":"Agricultural Commodities/Milling","close":55.33,"stop":51.91,"stop_pct":-6.18,"stop_basis":"EMA50 ⊕","target1":58.1,"t1_pct":5.0,"target2":64.4,"t2_pct":16.39,"rr1":0.81,"rr2":2.65,"p_touch":6.1,"p_touch_lo":3.0,"p_touch_hi":12.0,"p_close":0.0,"give_back":100.0,"lift":0.51,"ev":-5.5,"n":115,"confidence":"عالية","market_base":11.88},{"rank":34,"symbol":"NCCW","name":"Nasr Co. for Civil Works","industry":"Engineering & Construction","close":5.55,"stop":5.2,"stop_pct":-6.31,"stop_basis":"ATR ×1.2","target1":5.83,"t1_pct":5.0,"target2":6.12,"t2_pct":10.27,"rr1":0.79,"rr2":1.63,"p_touch":6.8,"p_touch_lo":3.6,"p_touch_hi":12.5,"p_close":3.0,"give_back":55.6,"lift":0.57,"ev":-5.54,"n":132,"confidence":"عالية","market_base":11.88},{"rank":35,"symbol":"EEII","name":"El Arabia Engineering Industries","industry":"Electronic Components","close":2.05,"stop":1.9,"stop_pct":-7.32,"stop_basis":"BB سفلي","target1":2.15,"t1_pct":5.0,"target2":2.29,"t2_pct":11.71,"rr1":0.68,"rr2":1.6,"p_touch":10.8,"p_touch_lo":7.3,"p_touch_hi":15.7,"p_close":5.6,"give_back":47.8,"lift":0.91,"ev":-5.99,"n":213,"confidence":"عالية","market_base":11.88},{"rank":36,"symbol":"COPR","name":"Cooper for Commercial Investment & Real Estate Development","industry":"Real Estate Development","close":0.446,"stop":0.41,"stop_pct":-8.07,"stop_basis":"ATR ×1.2","target1":0.47,"t1_pct":5.0,"target2":0.51,"t2_pct":14.35,"rr1":0.62,"rr2":1.78,"p_touch":15.2,"p_touch_lo":10.0,"p_touch_hi":22.5,"p_close":4.0,"give_back":73.7,"lift":1.28,"ev":-6.08,"n":125,"confidence":"عالية","market_base":11.88},{"rank":37,"symbol":"INFI","name":"Ismailia National Food Industries","industry":"Food: Specialty/Candy","close":141.82,"stop":129.85,"stop_pct":-8.44,"stop_basis":"ATR ×1.2","target1":148.91,"t1_pct":5.0,"target2":164.24,"t2_pct":15.81,"rr1":0.59,"rr2":1.87,"p_touch":14.7,"p_touch_lo":10.6,"p_touch_hi":20.1,"p_close":4.6,"give_back":68.8,"lift":1.24,"ev":-6.46,"n":217,"confidence":"عالية","market_base":11.88}]},"investment":[{"rank":1,"symbol":"MPCI","name":"Memphis Pharmaceutical & Chemical Industries","industry":"Pharmaceuticals: Major","close":317.1,"tech_grade":51.1,"fund_grade":79.6,"fund_cov":77.0,"fund_label":"قوية","pe":13.9191,"pb":7.2749,"roe":null,"debt_eq":0.0694,"net_margin":28.7386,"div_yield":5.5188,"rev_growth":38.236,"eps_growth":26.5525,"beta":0.7824,"atr_pct":4.5,"from_52w_high":-35.4,"p_up":75.1,"median_ret":30.52,"avg_ret":35.2,"p25":0.08,"p75":64.2,"median_dd":-6.95,"worst_dd":-36.98,"n":390,"horizon":60,"streak":26},{"rank":2,"symbol":"CPCI","name":"Kahira Pharmaceuticals & Chemical Industries Co.","industry":"Pharmaceuticals: Major","close":531.0,"tech_grade":45.9,"fund_grade":73.8,"fund_cov":100.0,"fund_label":"قوية","pe":14.6459,"pb":5.5614,"roe":41.6001,"debt_eq":0.141,"net_margin":22.2593,"div_yield":4.1434,"rev_growth":5.29,"eps_growth":5.5377,"beta":0.1232,"atr_pct":1.54,"from_52w_high":-17.5,"p_up":89.5,"median_ret":28.29,"avg_ret":29.21,"p25":18.56,"p75":42.01,"median_dd":-3.96,"worst_dd":-16.09,"n":465,"horizon":60,"streak":1},{"rank":3,"symbol":"ETEL","name":"Telecom Egypt","industry":"Major Telecommunications","close":135.02,"tech_grade":84.0,"fund_grade":80.0,"fund_cov":100.0,"fund_label":"قوية","pe":7.6909,"pb":2.7866,"roe":42.2907,"debt_eq":0.7027,"net_margin":24.4078,"div_yield":1.1109,"rev_growth":19.7788,"eps_growth":62.6139,"beta":1.2569,"atr_pct":3.35,"from_52w_high":-13.4,"p_up":96.4,"median_ret":20.67,"avg_ret":23.17,"p25":10.8,"p75":34.05,"median_dd":-3.91,"worst_dd":-12.29,"n":419,"horizon":60,"streak":14},{"rank":4,"symbol":"AMOC","name":"Alexandria Mineral Oils Co.","industry":"Oil Refining/Marketing","close":11.29,"tech_grade":45.6,"fund_grade":88.2,"fund_cov":100.0,"fund_label":"قوية","pe":4.2313,"pb":1.9196,"roe":55.2553,"debt_eq":0.0022,"net_margin":6.5659,"div_yield":7.0859,"rev_growth":33.4265,"eps_growth":159.1744,"beta":-0.0904,"atr_pct":4.08,"from_52w_high":-25.5,"p_up":77.6,"median_ret":17.81,"avg_ret":21.01,"p25":1.01,"p75":31.15,"median_dd":-4.5,"worst_dd":-14.19,"n":237,"horizon":60,"streak":17},{"rank":5,"symbol":"SEIG","name":"Saudi Egyptian Investment & Finance Co. SAE","industry":"Investment Managers","close":217.88,"tech_grade":55.1,"fund_grade":69.3,"fund_cov":100.0,"fund_label":"جيدة","pe":25.1823,"pb":1.813,"roe":8.6886,"debt_eq":0.0,"net_margin":68.1649,"div_yield":0.9179,"rev_growth":52.6164,"eps_growth":31.9722,"beta":0.9204,"atr_pct":5.96,"from_52w_high":-26.1,"p_up":71.2,"median_ret":15.84,"avg_ret":22.95,"p25":-0.72,"p75":36.64,"median_dd":-10.38,"worst_dd":-45.21,"n":458,"horizon":60,"streak":2},{"rank":6,"symbol":"HDBK","name":"Housing & Development Bank","industry":"Regional Banks","close":99.24,"tech_grade":53.5,"fund_grade":81.2,"fund_cov":100.0,"fund_label":"قوية","pe":5.2994,"pb":2.2601,"roe":49.6647,"debt_eq":0.0258,"net_margin":57.763,"div_yield":4.0306,"rev_growth":19.7209,"eps_growth":24.2641,"beta":0.2992,"atr_pct":3.65,"from_52w_high":-20.0,"p_up":76.5,"median_ret":15.37,"avg_ret":13.19,"p25":1.24,"p75":31.27,"median_dd":-3.74,"worst_dd":-48.82,"n":409,"horizon":60,"streak":48},{"rank":7,"symbol":"SCEM","name":"Sinai Cement Co.","industry":"Construction Materials","close":93.0,"tech_grade":54.9,"fund_grade":83.7,"fund_cov":95.0,"fund_label":"قوية","pe":7.8565,"pb":3.2062,"roe":51.2848,"debt_eq":0.0206,"net_margin":31.4479,"div_yield":null,"rev_growth":26.4854,"eps_growth":-45.8698,"beta":0.9759,"atr_pct":3.83,"from_52w_high":-17.7,"p_up":70.5,"median_ret":11.17,"avg_ret":15.8,"p25":-1.33,"p75":28.05,"median_dd":-11.11,"worst_dd":-25.44,"n":464,"horizon":60,"streak":7},{"rank":8,"symbol":"FWRY","name":"Fawry For Banking Technology And Electronic Payment","industry":"Packaged Software","close":18.5,"tech_grade":93.6,"fund_grade":79.0,"fund_cov":95.0,"fund_label":"قوية","pe":17.7833,"pb":6.2138,"roe":41.6451,"debt_eq":0.4435,"net_margin":32.3821,"div_yield":null,"rev_growth":41.6694,"eps_growth":39.7501,"beta":1.245,"atr_pct":3.06,"from_52w_high":-14.6,"p_up":75.9,"median_ret":10.61,"avg_ret":11.21,"p25":0.26,"p75":19.4,"median_dd":-5.36,"worst_dd":-19.19,"n":465,"horizon":60,"streak":5}],"big_moves":{"ladder":[5,7.5,10,15,20],"rows":[{"rank":1,"symbol":"EBSC","name":"Osool ESB Securities Brokerage","industry":"Investment Banks/Brokers","close":1.74,"change_pct":0.578,"rsi":64.3422,"vol_ratio":4.71,"band":20.0,"n":127,"confidence":"عالية","tech_grade":75.8,"fund_grade":72.3,"fund_cov":30.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.0724,"net_margin":null,"div_yield":null,"p5":28.35,"c5":11.02,"lift5":1.31,"price5":1.83,"p7.5":18.9,"c7.5":8.66,"lift7.5":1.44,"price7.5":1.87,"p10":13.39,"c10":7.87,"lift10":1.61,"price10":1.91,"p15":7.87,"c15":2.36,"lift15":1.54,"price15":2.0,"p20":0.0,"c20":0.0,"lift20":null,"price20":2.09,"max_step":20,"ladder_score":107.1},{"rank":2,"symbol":"CCRS","name":"Gulf Canadian Real Estate Investment Co.","industry":"Real Estate Development","close":2.4,"change_pct":3.0043,"rsi":67.2436,"vol_ratio":1.22,"band":20.0,"n":61,"confidence":"عالية","tech_grade":89.2,"fund_grade":79.3,"fund_cov":30.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":null,"p5":21.31,"c5":4.92,"lift5":2.11,"price5":2.52,"p7.5":14.75,"c7.5":1.64,"lift7.5":2.67,"price7.5":2.58,"p10":8.2,"c10":1.64,"lift10":2.96,"price10":2.64,"p15":3.28,"c15":1.64,"lift15":2.15,"price15":2.76,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":2.88,"max_step":20,"ladder_score":69.7},{"rank":3,"symbol":"GIHD","name":"Gharbia Islamic Housing Development","industry":"Homebuilding","close":54.45,"change_pct":10.6258,"rsi":59.9322,"vol_ratio":3.51,"band":20.0,"n":172,"confidence":"عالية","tech_grade":87.7,"fund_grade":68.1,"fund_cov":30.0,"fund_label":"جيدة","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":null,"p5":18.02,"c5":7.56,"lift5":0.87,"price5":57.17,"p7.5":11.05,"c7.5":5.81,"lift7.5":1.12,"price7.5":58.53,"p10":7.56,"c10":4.07,"lift10":1.48,"price10":59.9,"p15":4.65,"c15":1.74,"lift15":2.1,"price15":62.62,"p20":1.16,"c20":0.0,"lift20":4.2,"price20":65.34,"max_step":20,"ladder_score":68.3},{"rank":4,"symbol":"MPCO","name":"Mansourah Poultry Co.","industry":"Agricultural Commodities/Milling","close":2.21,"change_pct":5.2381,"rsi":63.0734,"vol_ratio":2.4,"band":20.0,"n":146,"confidence":"عالية","tech_grade":91.1,"fund_grade":13.0,"fund_cov":80.0,"fund_label":"ضعيفة","pe":null,"roe":-62.2318,"debt_eq":0.5924,"net_margin":-26.1524,"div_yield":null,"p5":20.55,"c5":9.59,"lift5":1.36,"price5":2.32,"p7.5":12.33,"c7.5":7.53,"lift7.5":1.68,"price7.5":2.38,"p10":8.22,"c10":6.16,"lift10":2.2,"price10":2.43,"p15":2.74,"c15":1.37,"lift15":1.8,"price15":2.54,"p20":0.0,"c20":0.0,"lift20":null,"price20":2.65,"max_step":20,"ladder_score":63.7},{"rank":5,"symbol":"MBEG","name":"MB for Engineering & Contracting","industry":"Wholesale Distributors","close":6.25,"change_pct":-0.6359,"rsi":61.5928,"vol_ratio":0.73,"band":20.0,"n":118,"confidence":"عالية","tech_grade":90.5,"fund_grade":8.0,"fund_cov":30.0,"fund_label":"ضعيفة","pe":null,"roe":null,"debt_eq":2.3841,"net_margin":null,"div_yield":null,"p5":21.19,"c5":8.47,"lift5":0.85,"price5":6.56,"p7.5":11.02,"c7.5":2.54,"lift7.5":0.69,"price7.5":6.72,"p10":6.78,"c10":0.85,"lift10":0.92,"price10":6.88,"p15":0.85,"c15":0.0,"lift15":0.32,"price15":7.19,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":7.5,"max_step":20,"ladder_score":53.8},{"rank":6,"symbol":"SMFR","name":"Samad Misr-EGYFERT","industry":"Wholesale Distributors","close":222.06,"change_pct":-1.3154,"rsi":52.7112,"vol_ratio":0.52,"band":20.0,"n":160,"confidence":"عالية","tech_grade":88.7,"fund_grade":88.7,"fund_cov":35.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":1.727,"p5":13.12,"c5":4.38,"lift5":0.72,"price5":233.16,"p7.5":6.88,"c7.5":3.12,"lift7.5":0.62,"price7.5":238.71,"p10":5.0,"c10":2.5,"lift10":0.68,"price10":244.27,"p15":3.12,"c15":1.88,"lift15":0.81,"price15":255.37,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":266.47,"max_step":20,"ladder_score":42.8},{"rank":7,"symbol":"RAYA","name":"Raya Holding for Financial Investments SAE","industry":"Information Technology Services","close":6.45,"change_pct":1.5748,"rsi":56.1196,"vol_ratio":0.62,"band":20.0,"n":153,"confidence":"عالية","tech_grade":93.1,"fund_grade":42.6,"fund_cov":95.0,"fund_label":"متوسطة","pe":13.2935,"roe":34.3117,"debt_eq":4.0309,"net_margin":3.0449,"div_yield":null,"p5":13.07,"c5":7.84,"lift5":0.8,"price5":6.77,"p7.5":7.19,"c7.5":4.58,"lift7.5":0.98,"price7.5":6.93,"p10":3.92,"c10":1.31,"lift10":1.18,"price10":7.1,"p15":1.31,"c15":0.65,"lift15":1.18,"price15":7.42,"p20":0.65,"c20":0.0,"lift20":4.73,"price20":7.74,"max_step":20,"ladder_score":38.2},{"rank":8,"symbol":"ZEOT","name":"Extracted Oils & Derivatives Co.","industry":"Agricultural Commodities/Milling","close":13.13,"change_pct":4.8722,"rsi":58.2317,"vol_ratio":1.77,"band":20.0,"n":236,"confidence":"عالية","tech_grade":83.3,"fund_grade":12.4,"fund_cov":5.0,"fund_label":"ضعيفة","pe":null,"roe":null,"debt_eq":null,"net_margin":null,"div_yield":0.9901,"p5":13.14,"c5":4.24,"lift5":0.76,"price5":13.79,"p7.5":6.36,"c7.5":2.54,"lift7.5":0.65,"price7.5":14.11,"p10":2.97,"c10":1.27,"lift10":0.54,"price10":14.44,"p15":1.69,"c15":1.27,"lift15":0.56,"price15":15.1,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":15.76,"max_step":20,"ladder_score":33.7},{"rank":9,"symbol":"ETRS","name":"Egyptian Transport And Commercial Services Co. (Egytrans Nosco)","industry":"Other Transportation","close":11.61,"change_pct":2.6525,"rsi":66.2554,"vol_ratio":1.5,"band":20.0,"n":142,"confidence":"عالية","tech_grade":87.1,"fund_grade":67.2,"fund_cov":100.0,"fund_label":"جيدة","pe":14.3581,"roe":17.2731,"debt_eq":0.2002,"net_margin":11.5139,"div_yield":3.0146,"p5":16.9,"c5":8.45,"lift5":1.37,"price5":12.19,"p7.5":5.63,"c7.5":2.82,"lift7.5":1.27,"price7.5":12.48,"p10":3.52,"c10":0.7,"lift10":2.12,"price10":12.77,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":13.35,"p20":0.0,"c20":0.0,"lift20":null,"price20":13.93,"max_step":20,"ladder_score":32.4},{"rank":10,"symbol":"EEII","name":"El Arabia Engineering Industries","industry":"Electronic Components","close":2.05,"change_pct":0.9852,"rsi":54.6321,"vol_ratio":0.69,"band":20.0,"n":170,"confidence":"عالية","tech_grade":90.6,"fund_grade":82.9,"fund_cov":30.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.4181,"net_margin":null,"div_yield":null,"p5":12.35,"c5":6.47,"lift5":1.05,"price5":2.15,"p7.5":7.06,"c7.5":1.18,"lift7.5":1.42,"price7.5":2.2,"p10":2.35,"c10":0.59,"lift10":1.22,"price10":2.25,"p15":0.59,"c15":0.0,"lift15":1.06,"price15":2.36,"p20":0.0,"c20":0.0,"lift20":null,"price20":2.46,"max_step":20,"ladder_score":29.4},{"rank":11,"symbol":"COPR","name":"Cooper for Commercial Investment & Real Estate Development","industry":"Real Estate Development","close":0.446,"change_pct":3.7209,"rsi":51.7526,"vol_ratio":0.42,"band":20.0,"n":103,"confidence":"عالية","tech_grade":91.9,"fund_grade":84.9,"fund_cov":30.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":null,"p5":14.56,"c5":2.91,"lift5":0.77,"price5":0.47,"p7.5":3.88,"c7.5":1.94,"lift7.5":0.48,"price7.5":0.48,"p10":0.97,"c10":0.97,"lift10":0.22,"price10":0.49,"p15":0.97,"c15":0.0,"lift15":0.54,"price15":0.51,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":0.54,"max_step":20,"ladder_score":25.2},{"rank":12,"symbol":"SNFC","name":"Sharkia National Food","industry":"Agricultural Commodities/Milling","close":12.06,"change_pct":1.7722,"rsi":72.4104,"vol_ratio":1.56,"band":20.0,"n":115,"confidence":"عالية","tech_grade":88.7,"fund_grade":66.7,"fund_cov":30.0,"fund_label":"جيدة","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":null,"p5":9.57,"c5":5.22,"lift5":1.05,"price5":12.66,"p7.5":5.22,"c7.5":2.61,"lift7.5":1.18,"price7.5":12.96,"p10":1.74,"c10":0.0,"lift10":0.9,"price10":13.27,"p15":0.87,"c15":0.0,"lift15":1.26,"price15":13.87,"p20":0.0,"c20":0.0,"lift20":null,"price20":14.47,"max_step":20,"ladder_score":23.5},{"rank":13,"symbol":"ASCM","name":"ASEC Co. for Mining","industry":"Construction Materials","close":53.44,"change_pct":-0.7982,"rsi":57.9794,"vol_ratio":0.19,"band":20.0,"n":149,"confidence":"عالية","tech_grade":80.0,"fund_grade":39.0,"fund_cov":30.0,"fund_label":"ضعيفة","pe":null,"roe":null,"debt_eq":2.1906,"net_margin":null,"div_yield":null,"p5":9.4,"c5":3.36,"lift5":0.86,"price5":56.11,"p7.5":3.36,"c7.5":0.0,"lift7.5":0.81,"price7.5":57.45,"p10":2.68,"c10":0.0,"lift10":1.08,"price10":58.78,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":61.46,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":64.13,"max_step":20,"ladder_score":19.8},{"rank":14,"symbol":"CSAG","name":"Canal Shipping Agencies Co.","industry":"Other Transportation","close":37.5,"change_pct":2.2913,"rsi":56.5912,"vol_ratio":1.6,"band":20.0,"n":205,"confidence":"عالية","tech_grade":85.4,"fund_grade":71.9,"fund_cov":35.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":8.4385,"p5":7.8,"c5":3.41,"lift5":0.66,"price5":39.38,"p7.5":2.44,"c7.5":1.95,"lift7.5":0.55,"price7.5":40.31,"p10":2.44,"c10":0.98,"lift10":1.1,"price10":41.25,"p15":0.49,"c15":0.49,"lift15":0.88,"price15":43.12,"p20":0.0,"c20":0.0,"lift20":null,"price20":45.0,"max_step":20,"ladder_score":17.8},{"rank":15,"symbol":"EFID","name":"Edita Food Industries SAE","industry":"Food: Specialty/Candy","close":21.3,"change_pct":0.0,"rsi":56.5496,"vol_ratio":0.42,"band":20.0,"n":137,"confidence":"عالية","tech_grade":85.9,"fund_grade":74.2,"fund_cov":100.0,"fund_label":"قوية","pe":12.8182,"roe":59.2283,"debt_eq":0.9139,"net_margin":13.4293,"div_yield":2.704,"p5":5.84,"c5":2.92,"lift5":0.65,"price5":22.37,"p7.5":1.46,"c7.5":0.73,"lift7.5":0.5,"price7.5":22.9,"p10":1.46,"c10":0.73,"lift10":0.88,"price10":23.43,"p15":0.73,"c15":0.0,"lift15":0.88,"price15":24.49,"p20":0.73,"c20":0.0,"lift20":5.28,"price20":25.56,"max_step":20,"ladder_score":16.1},{"rank":16,"symbol":"AFDI","name":"Alahly For Development & Investment","industry":"Investment Banks/Brokers","close":50.15,"change_pct":2.5562,"rsi":59.3557,"vol_ratio":0.32,"band":20.0,"n":170,"confidence":"عالية","tech_grade":91.9,"fund_grade":50.4,"fund_cov":30.0,"fund_label":"متوسطة","pe":null,"roe":null,"debt_eq":1.8415,"net_margin":null,"div_yield":null,"p5":10.0,"c5":4.12,"lift5":0.84,"price5":52.66,"p7.5":2.94,"c7.5":0.0,"lift7.5":0.71,"price7.5":53.91,"p10":0.59,"c10":0.0,"lift10":0.39,"price10":55.17,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":57.67,"p20":0.0,"c20":0.0,"lift20":null,"price20":60.18,"max_step":20,"ladder_score":15.6},{"rank":17,"symbol":"IDRE","name":"Ismailia Development & Real Estate Co.","industry":"Homebuilding","close":40.18,"change_pct":2.4216,"rsi":48.2366,"vol_ratio":2.04,"band":20.0,"n":137,"confidence":"عالية","tech_grade":18.2,"fund_grade":66.7,"fund_cov":30.0,"fund_label":"جيدة","pe":null,"roe":null,"debt_eq":0.0,"net_margin":null,"div_yield":null,"p5":7.3,"c5":2.92,"lift5":0.75,"price5":42.19,"p7.5":4.38,"c7.5":2.19,"lift7.5":0.86,"price7.5":43.19,"p10":0.73,"c10":0.73,"lift10":0.29,"price10":44.2,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":46.21,"p20":0.0,"c20":0.0,"lift20":null,"price20":48.22,"max_step":20,"ladder_score":15.3},{"rank":18,"symbol":"MPRC","name":"Egyptian Media Production City","industry":"Movies/Entertainment","close":38.05,"change_pct":0.1316,"rsi":51.3986,"vol_ratio":0.42,"band":20.0,"n":106,"confidence":"عالية","tech_grade":82.9,"fund_grade":93.8,"fund_cov":30.0,"fund_label":"قوية","pe":null,"roe":null,"debt_eq":0.0041,"net_margin":null,"div_yield":null,"p5":6.6,"c5":4.72,"lift5":0.59,"price5":39.95,"p7.5":2.83,"c7.5":1.89,"lift7.5":0.58,"price7.5":40.9,"p10":1.89,"c10":0.94,"lift10":0.68,"price10":41.85,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":43.76,"p20":0.0,"c20":0.0,"lift20":null,"price20":45.66,"max_step":20,"ladder_score":14.6},{"rank":19,"symbol":"AMIA","name":"Arab Moltaqa Investments Company","industry":"Finance/Rental/Leasing","close":15.27,"change_pct":2.7591,"rsi":37.9964,"vol_ratio":1.92,"band":20.0,"n":76,"confidence":"عالية","tech_grade":50.2,"fund_grade":58.1,"fund_cov":100.0,"fund_label":"جيدة","pe":18.631,"roe":28.663,"debt_eq":4.0982,"net_margin":16.2857,"div_yield":0.6549,"p5":7.89,"c5":3.95,"lift5":0.49,"price5":16.03,"p7.5":2.63,"c7.5":1.32,"lift7.5":0.32,"price7.5":16.42,"p10":1.32,"c10":0.0,"lift10":0.33,"price10":16.8,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":17.56,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":18.32,"max_step":20,"ladder_score":14.5},{"rank":20,"symbol":"SAUD","name":"Al Baraka Bank Egypt","industry":"Regional Banks","close":23.7,"change_pct":0.8511,"rsi":61.9301,"vol_ratio":2.11,"band":20.0,"n":169,"confidence":"عالية","tech_grade":91.5,"fund_grade":71.2,"fund_cov":100.0,"fund_label":"قوية","pe":5.1275,"roe":22.6697,"debt_eq":0.4424,"net_margin":35.4457,"div_yield":4.6414,"p5":6.51,"c5":3.55,"lift5":1.0,"price5":24.89,"p7.5":1.78,"c7.5":0.59,"lift7.5":1.43,"price7.5":25.48,"p10":0.59,"c10":0.59,"lift10":1.07,"price10":26.07,"p15":0.0,"c15":0.0,"lift15":null,"price15":27.25,"p20":0.0,"c20":0.0,"lift20":null,"price20":28.44,"max_step":20,"ladder_score":10.4},{"rank":21,"symbol":"FAIT","name":"Faisal Islamic Bank of Egypt","industry":"Regional Banks","close":48.2,"change_pct":-0.3721,"rsi":59.6599,"vol_ratio":0.28,"band":20.0,"n":168,"confidence":"عالية","tech_grade":82.5,"fund_grade":76.5,"fund_cov":100.0,"fund_label":"قوية","pe":4.2489,"roe":16.6007,"debt_eq":0.2272,"net_margin":34.3375,"div_yield":3.9693,"p5":3.57,"c5":2.38,"lift5":0.96,"price5":50.61,"p7.5":2.38,"c7.5":0.6,"lift7.5":1.43,"price7.5":51.81,"p10":1.19,"c10":0.6,"lift10":1.08,"price10":53.02,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":55.43,"p20":0.0,"c20":0.0,"lift20":null,"price20":57.84,"max_step":20,"ladder_score":9.5},{"rank":22,"symbol":"ETEL","name":"Telecom Egypt","industry":"Major Telecommunications","close":135.02,"change_pct":-2.1523,"rsi":50.8155,"vol_ratio":0.41,"band":20.0,"n":140,"confidence":"عالية","tech_grade":84.0,"fund_grade":80.0,"fund_cov":100.0,"fund_label":"قوية","pe":7.6909,"roe":42.2907,"debt_eq":0.7027,"net_margin":24.4078,"div_yield":1.1109,"p5":5.0,"c5":2.14,"lift5":0.86,"price5":141.77,"p7.5":2.86,"c7.5":0.71,"lift7.5":1.09,"price7.5":145.15,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":148.52,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":155.27,"p20":0.0,"c20":0.0,"lift20":null,"price20":162.02,"max_step":20,"ladder_score":9.3},{"rank":23,"symbol":"FWRY","name":"Fawry For Banking Technology And Electronic Payment","industry":"Packaged Software","close":18.5,"change_pct":0.0541,"rsi":58.3231,"vol_ratio":0.42,"band":20.0,"n":222,"confidence":"عالية","tech_grade":93.6,"fund_grade":79.0,"fund_cov":95.0,"fund_label":"قوية","pe":17.7833,"roe":41.6451,"debt_eq":0.4435,"net_margin":32.3821,"div_yield":null,"p5":5.86,"c5":2.25,"lift5":0.9,"price5":19.43,"p7.5":0.45,"c7.5":0.45,"lift7.5":0.23,"price7.5":19.89,"p10":0.45,"c10":0.0,"lift10":0.41,"price10":20.35,"p15":0.45,"c15":0.0,"lift15":1.09,"price15":21.27,"p20":0.0,"c20":0.0,"lift20":null,"price20":22.2,"max_step":20,"ladder_score":8.8},{"rank":24,"symbol":"EAST","name":"Eastern Company","industry":"Tobacco","close":33.81,"change_pct":-0.5881,"rsi":53.6418,"vol_ratio":0.06,"band":20.0,"n":177,"confidence":"عالية","tech_grade":50.7,"fund_grade":85.0,"fund_cov":100.0,"fund_label":"قوية","pe":8.581,"roe":70.6011,"debt_eq":0.0017,"net_margin":27.6944,"div_yield":8.5773,"p5":5.08,"c5":3.95,"lift5":0.64,"price5":35.5,"p7.5":1.13,"c7.5":0.56,"lift7.5":0.43,"price7.5":36.35,"p10":0.56,"c10":0.0,"lift10":0.51,"price10":37.19,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":38.88,"p20":0.0,"c20":0.0,"lift20":null,"price20":40.57,"max_step":20,"ladder_score":7.9},{"rank":25,"symbol":"ARAB","name":"Arab Developers Holding","industry":"Real Estate Development","close":0.263,"change_pct":0.3817,"rsi":52.5003,"vol_ratio":0.49,"band":20.0,"n":145,"confidence":"عالية","tech_grade":83.3,"fund_grade":40.2,"fund_cov":95.0,"fund_label":"متوسطة","pe":28.587,"roe":8.3966,"debt_eq":1.2049,"net_margin":8.8819,"div_yield":null,"p5":5.52,"c5":2.76,"lift5":0.47,"price5":0.28,"p7.5":1.38,"c7.5":0.69,"lift7.5":0.24,"price7.5":0.28,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":0.29,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":0.3,"p20":0.0,"c20":0.0,"lift20":null,"price20":0.32,"max_step":20,"ladder_score":7.6},{"rank":26,"symbol":"MICH","name":"Misr Chemical Industries Ltd.","industry":"Chemicals: Specialty","close":44.0,"change_pct":1.8283,"rsi":47.8759,"vol_ratio":0.95,"band":20.0,"n":135,"confidence":"عالية","tech_grade":55.3,"fund_grade":85.1,"fund_cov":77.0,"fund_label":"قوية","pe":8.9564,"roe":null,"debt_eq":0.0953,"net_margin":48.9894,"div_yield":7.3864,"p5":3.7,"c5":2.22,"lift5":0.43,"price5":46.2,"p7.5":2.22,"c7.5":0.74,"lift7.5":0.5,"price7.5":47.3,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":48.4,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":50.6,"p20":0.0,"c20":0.0,"lift20":null,"price20":52.8,"max_step":20,"ladder_score":7.0},{"rank":27,"symbol":"EFIH","name":"e-finance for Digital and Financial Investments S.A.E.","industry":"Packaged Software","close":24.08,"change_pct":0.3333,"rsi":49.5474,"vol_ratio":0.44,"band":20.0,"n":80,"confidence":"عالية","tech_grade":72.0,"fund_grade":66.8,"fund_cov":100.0,"fund_label":"جيدة","pe":34.8935,"roe":26.3548,"debt_eq":0.0379,"net_margin":29.5688,"div_yield":1.2177,"p5":5.0,"c5":2.5,"lift5":0.65,"price5":25.28,"p7.5":1.25,"c7.5":1.25,"lift7.5":0.36,"price7.5":25.89,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":26.49,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":27.69,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":28.9,"max_step":20,"ladder_score":6.9},{"rank":28,"symbol":"ACGC","name":"Arab Cotton Ginning Co.","industry":"Agricultural Commodities/Milling","close":13.69,"change_pct":0.9587,"rsi":52.7277,"vol_ratio":0.61,"band":20.0,"n":189,"confidence":"عالية","tech_grade":81.8,"fund_grade":null,"fund_cov":0.0,"fund_label":"لا توجد بيانات","pe":null,"roe":null,"debt_eq":null,"net_margin":null,"div_yield":null,"p5":3.17,"c5":2.12,"lift5":0.38,"price5":14.37,"p7.5":1.59,"c7.5":0.53,"lift7.5":0.5,"price7.5":14.72,"p10":0.53,"c10":0.53,"lift10":0.43,"price10":15.06,"p15":0.0,"c15":0.0,"lift15":null,"price15":15.74,"p20":0.0,"c20":0.0,"lift20":null,"price20":16.43,"max_step":20,"ladder_score":6.6},{"rank":29,"symbol":"TMGH","name":"Talaat Moustafa Group Holding","industry":"Real Estate Development","close":87.65,"change_pct":-0.7361,"rsi":56.8458,"vol_ratio":0.29,"band":20.0,"n":185,"confidence":"عالية","tech_grade":81.6,"fund_grade":67.8,"fund_cov":100.0,"fund_label":"جيدة","pe":11.5623,"roe":17.6452,"debt_eq":0.918,"net_margin":20.3444,"div_yield":0.3423,"p5":2.16,"c5":2.16,"lift5":0.26,"price5":92.03,"p7.5":1.08,"c7.5":1.08,"lift7.5":0.3,"price7.5":94.22,"p10":0.54,"c10":0.0,"lift10":0.3,"price10":96.42,"p15":0.54,"c15":0.0,"lift15":0.43,"price15":100.8,"p20":0.0,"c20":0.0,"lift20":0.0,"price20":105.18,"max_step":20,"ladder_score":6.5},{"rank":30,"symbol":"SUGR","name":"Delta Sugar","industry":"Agricultural Commodities/Milling","close":55.33,"change_pct":0.7832,"rsi":63.7806,"vol_ratio":0.79,"band":20.0,"n":79,"confidence":"عالية","tech_grade":90.3,"fund_grade":26.5,"fund_cov":85.0,"fund_label":"ضعيفة","pe":null,"roe":-24.6151,"debt_eq":1.3004,"net_margin":-5.8214,"div_yield":6.3257,"p5":3.8,"c5":0.0,"lift5":0.55,"price5":58.1,"p7.5":1.27,"c7.5":0.0,"lift7.5":0.48,"price7.5":59.48,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":60.86,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":63.63,"p20":0.0,"c20":0.0,"lift20":null,"price20":66.4,"max_step":20,"ladder_score":5.7},{"rank":31,"symbol":"MOIL","name":"Maridive & Oil Services SAE","industry":"Oilfield Services/Equipment","close":0.678,"change_pct":-0.2941,"rsi":52.0928,"vol_ratio":0.76,"band":20.0,"n":131,"confidence":"عالية","tech_grade":81.6,"fund_grade":93.2,"fund_cov":95.0,"fund_label":"قوية","pe":3.39,"roe":37.8303,"debt_eq":0.7764,"net_margin":35.6397,"div_yield":null,"p5":1.53,"c5":0.76,"lift5":0.22,"price5":0.71,"p7.5":1.53,"c7.5":0.76,"lift7.5":0.39,"price7.5":0.73,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":0.75,"p15":0.0,"c15":0.0,"lift15":0.0,"price15":0.78,"p20":0.0,"c20":0.0,"lift20":null,"price20":0.81,"max_step":20,"ladder_score":3.8},{"rank":32,"symbol":"CIEB","name":"Credit Agricole Egypt","industry":"Major Banks","close":23.53,"change_pct":0.2556,"rsi":53.0905,"vol_ratio":0.23,"band":10.0,"n":179,"confidence":"عالية","tech_grade":80.1,"fund_grade":71.9,"fund_cov":100.0,"fund_label":"قوية","pe":4.6025,"roe":27.8309,"debt_eq":0.1674,"net_margin":41.7951,"div_yield":14.1096,"p5":1.12,"c5":0.56,"lift5":0.21,"price5":24.71,"p7.5":0.56,"c7.5":0.56,"lift7.5":0.58,"price7.5":25.29,"p10":0.56,"c10":0.0,"lift10":1.01,"price10":25.88,"p15":null,"c15":null,"lift15":null,"price15":null,"p20":null,"c20":null,"lift20":null,"price20":null,"max_step":10,"ladder_score":3.1},{"rank":33,"symbol":"HRHO","name":"EFG Holding S.A.E.","industry":"Investment Banks/Brokers","close":26.4,"change_pct":-0.7892,"rsi":55.0503,"vol_ratio":0.47,"band":10.0,"n":126,"confidence":"عالية","tech_grade":75.6,"fund_grade":43.6,"fund_cov":35.0,"fund_label":"متوسطة","pe":null,"roe":null,"debt_eq":1.6323,"net_margin":null,"div_yield":1.053,"p5":2.38,"c5":0.79,"lift5":0.49,"price5":27.72,"p7.5":0.0,"c7.5":0.0,"lift7.5":0.0,"price7.5":28.38,"p10":0.0,"c10":0.0,"lift10":0.0,"price10":29.04,"p15":null,"c15":null,"lift15":null,"price15":null,"p20":null,"c20":null,"lift20":null,"price20":null,"max_step":10,"ladder_score":2.4},{"rank":34,"symbol":"FAITA","name":"Faisal Islamic Bank of Egypt","industry":"Regional Banks","close":1.02,"change_pct":0.9901,"rsi":63.6727,"vol_ratio":1.12,"band":5.0,"n":115,"confidence":"عالية","tech_grade":90.9,"fund_grade":77.0,"fund_cov":100.0,"fund_label":"قوية","pe":4.408,"roe":16.7161,"debt_eq":0.2272,"net_margin":34.6111,"div_yield":3.9216,"p5":0.0,"c5":0.0,"lift5":null,"price5":1.07,"p7.5":null,"c7.5":null,"lift7.5":null,"price7.5":null,"p10":null,"c10":null,"lift10":null,"price10":null,"p15":null,"c15":null,"lift15":null,"price15":null,"p20":null,"c20":null,"lift20":null,"price20":null,"max_step":5,"ladder_score":0.0}]},"performance":{"status":"ok","n_trades":321,"n_days":58,"hit_rate":14.6,"stop_rate":73.8,"open_rate":11.5,"avg_ret":-1.92,"median_ret":-4.44},"disclaimer":"قياس تاريخي من بيانات فعلية — ليس تنبؤاً ولا توصية استثمارية. مجالات الثقة واسعة عند العينات الصغيرة."}</script>
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+let D = JSON.parse($('#data').textContent);
+
+const n = (v,d=2)=> v===null||v===undefined||Number.isNaN(v) ? '—'
+  : `<span class="num">${Number(v).toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d})}</span>`;
+const pct = (v,d=2)=>{
+  if(v===null||v===undefined||Number.isNaN(v)) return '—';
+  const c = v>0?'up':v<0?'down':'';
+  return `<span class="num ${c}">${v>0?'+':''}${Number(v).toFixed(d)}%</span>`;
+};
+const plain = (v,d=1)=> v===null||v===undefined ? '—' : `<span class="num">${Number(v).toFixed(d)}%</span>`;
+const esc = s => String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function ci(p, lo, hi, be){
+  if(p===null||p===undefined) return '<span class="pill">غير كافٍ</span>';
+  const cl = x => Math.max(0, Math.min(100, x));
+  const parts = [`<div class="ci" title="المقيس ${p}% · المجال ${lo}–${hi}% · التعادل ${be??'—'}%">`,
+    '<div class="track"></div>',
+    `<div class="band" style="right:${cl(lo)}%;width:${cl(hi)-cl(lo)}%"></div>`,
+    `<div class="tick" style="right:calc(${cl(p)}% - 1px)"></div>`];
+  if(be!==null&&be!==undefined) parts.push(`<div class="be" style="right:${cl(be)}%"></div>`);
+  parts.push('</div>', `<span class="cival num">${lo}–${hi}%</span>`);
+  return parts.join('');
+}
+
+/* ── the five ─────────────────────────────────────────── */
+function paint(){
+  const g = D.generated_at ? new Date(D.generated_at) : null;
+  const m = D.market||{};
+  $('#meta').innerHTML = [
+    `<span><span class="dot ${D.market_open?'on':'off'}"></span>${esc(D.data_freshness||'')}</span>`,
+    g?`<span>آخر تحديث <span class="num">${g.toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})}</span></span>`:'',
+    m.env?`<span>السوق ${esc(m.env)} <span class="num">${m.score}</span>/100 · <span class="num">${m.breadth_pct}%</span> صاعد</span>`:'',
+  ].filter(Boolean).join('');
+
+  const T = D.tomorrow||{rows:[]}, P = T.pct??5;
+  $('#h-five').textContent = `خمسة أسهم مرشحة لحركة +${P}% بكرة`;
+  const base = T.rows[0]?.market_base;
+  $('#five-lede').innerHTML = `الأعلى احتمالاً إن أعلى سعر في الجلسة الجاية يوصل <b>+${P}%</b>، من تاريخ كل سهم في أيام مشابهة.
+    ${base!=null?`للمقارنة: أي سهم في أي يوم بيلمس +${P}% بنسبة <b>${base}%</b> — فالرقم المهم هو كام ضعف المعدل ده.`:''}`;
+
+  $('#five').innerHTML = T.rows.length ? T.rows.map(r=>`<div class="card">
+    <div>
+      <div class="top"><span class="rk">#${r.rank}</span>
+        <span class="sym" data-sym="${esc(r.symbol)}" title="حلّل ${esc(r.symbol)}">${esc(r.symbol)}</span>
+        <span class="nm">${esc((r.name||'').slice(0,38))} · ${esc(r.industry||'')}</span>
+        <span class="px">${n(r.close)} ${pct(r.change_pct)}</span></div>
+      <div class="levels">
+        <div class="lv stop"><div class="k">وقف الخسارة</div><div class="v">${n(r.stop)}</div><div class="s">${pct(r.stop_pct,1)} · ${esc(r.stop_basis)}</div></div>
+        <div class="lv tp"><div class="k">جني أرباح ١</div><div class="v">${n(r.target1)}</div><div class="s">+${P}% · R:R ${n(r.rr1)}</div></div>
+        <div class="lv tp"><div class="k">جني أرباح ٢</div><div class="v">${n(r.target2)}</div><div class="s">${pct(r.t2_pct,1)} · ${esc(r.t2_basis)}</div></div>
+      </div>
+      <div class="odds">دخول فوق <b>${n(r.entry_high)}</b> · لمس +${P}% في <b>${plain(r.p_touch,0)}</b> من <b>${r.n}</b> يوم مشابه
+        (<b>${n(r.lift,1)}×</b> المعدل) · أغلق فوقه <b>${plain(r.p_close,0)}</b> · مجال ${r.p_touch_lo}–${r.p_touch_hi}%</div>
+    </div>
+    <div class="why"><div class="k">ليه؟</div><ul>${(r.reasons||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  </div>`).join('') : '<div class="empty">مفيش قائمة النهاردة — التصدير لسه ما اتعملش أو البيانات غير كافية.</div>';
+}
+
+/* ── symbol lookup ─────────────────────────────────────── */
+const SYM = { cache:new Map(), index:null };
+
+async function loadIndex(){
+  try{
+    const r = await fetch('./symbols/index.json?t='+Date.now(), {cache:'no-store'});
+    if(!r.ok) return;
+    SYM.index = (await r.json()).symbols || [];
+    $('#symlist').innerHTML = SYM.index.map(x=>`<option value="${esc(x.symbol)}">${esc((x.name||'').slice(0,40))}</option>`).join('');
+  }catch(e){}
+}
+
+async function lookup(sym){
+  sym = (sym||'').trim().toUpperCase();
+  if(!sym) return;
+  const box = $('#sheet');
+  box.innerHTML = `<div class="sheet"><div class="empty" style="border:0">جاري تحميل ${esc(sym)}…</div></div>`;
+  if(location.hash !== '#'+sym) history.replaceState(null,'','#'+sym);
+  try{
+    let S = SYM.cache.get(sym);
+    if(!S){
+      const r = await fetch(`./symbols/${encodeURIComponent(sym)}.json?t=${Date.now()}`, {cache:'no-store'});
+      if(!r.ok) throw new Error(r.status===404 ? 'الرمز ده مش في نتائج البورصة النهاردة' : 'HTTP '+r.status);
+      S = await r.json(); SYM.cache.set(sym, S);
+    }
+    box.innerHTML = renderSymbol(S);
+    box.scrollIntoView({behavior:'smooth', block:'start'});
+  }catch(e){
+    const local = location.protocol === 'file:';
+    box.innerHTML = `<div class="sheet"><div class="err">${local
+      ? 'تحليل الأسهم بيشتغل من الموقع المرفوع فقط.'
+      : 'تعذّر تحميل '+esc(sym)+': '+esc(e.message)}</div></div>`;
+  }
+}
+
+function renderSymbol(S){
+  const q=S.quote||{}, g=S.grades||{}, P=S.plan||{}, pos=S.position||{}, st=S.study, m5=S.move5, H=S.horizon??10;
+  const above = k => q[k]==null ? '—' : (q.close>q[k] ? '<span class="up">فوق</span>' : '<span class="down">تحت</span>');
+  const kv = (k,v,s='') => `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+  const rsiTag = q.rsi>70?'تشبع شراء':q.rsi<30?'تشبع بيع':'صحي';
+
+  // question 1: +5% tomorrow?
+  const five = m5 && m5.reliable
+    ? `<div class="verdict"><div><div class="big ${m5.lift>=1.5?'up':''}">${plain(m5.p_touch,0)}</div>
+        <div class="k" style="font-size:11.5px;color:var(--faint)">يلمس +5% بكرة (${n(m5.target)})</div></div>
+       <p class="lede">من <b>${m5.n}</b> يوم مشابه لوضعه النهاردة: لمس +5% في <b>${plain(m5.p_touch,0)}</b> منها
+        (<b>${n(m5.lift,1)}×</b> معدل السوق ${plain(m5.base_rate,1)}) وأغلق فوقه <b>${plain(m5.p_close,0)}</b>.
+        مجال الثقة ${m5.p_touch_lo}–${m5.p_touch_hi}%.</p></div>`
+    : `<div class="verdict"><div><div class="big">—</div></div>
+       <p class="lede">مفيش حالات تاريخية كافية (${m5?.n??0}) للحكم على حركة بكرة.</p></div>`;
+  const why = (m5?.reasons||[]).length
+    ? `<div class="why" style="margin-top:10px"><div class="k">القراءة الفنية</div><ul>${m5.reasons.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+
+  // question 2: the swing plan and its measured odds
+  let verdict;
+  if(st && st.reliable){
+    verdict = `<div class="verdict">
+      <div><div class="big ${st.ev_pct>0?'up':'down'}">${plain(st.p_t1_first,0)}</div>
+        <div class="k" style="font-size:11.5px;color:var(--faint)">يلمس الهدف الأول قبل الوقف خلال ${H} جلسات</div>
+        ${ci(st.p_t1_first, st.p_t1_lo, st.p_t1_hi, st.breakeven_p)}</div>
+      <p class="lede">التاريخ ${plain(st.p_emp,0)} من <b>${st.n_cases}</b> حالة · المعادلة ${plain(st.p_model,0)} → مدمج <b>${plain(st.p_t1_first,0)}</b>.
+        القيمة المتوقعة <b>${pct(st.ev_pct)}</b> لكل صفقة${st.ci_clears_be?' <span class="pill ok">يصمد</span>':' <span class="pill no">لا يصمد عند أسوأ طرف</span>'}.
+        غداً ${plain(st.p_t1_d1)} · وسيط الوصول ${st.median_days_to_t1??'—'} جلسة.</p></div>`;
+  }else{
+    verdict = `<div class="verdict"><div><div class="big">—</div></div>
+      <p class="lede">${st ? `حالات مشابهة ${st.n_cases} فقط — لا رقم نهائي.${st.p_model!=null?` المعادلة وحدها: <b>${plain(st.p_model,0)}</b>.`:''}` : 'لا يوجد تاريخ كافٍ.'}</p></div>`;
+  }
+
+  const fundPairs = [['P/E',q.pe,''],['السعر/الدفتري',q.pb,''],['العائد على الملكية',q.roe,'%'],['المديونية/الملكية',q.debt_eq,''],
+    ['هامش صافي الربح',q.net_margin,'%'],['نمو الأرباح',q.eps_growth,'%'],['نمو الإيرادات',q.rev_growth,'%'],['التوزيعات',q.div_yield,'%']]
+    .filter(x=>x[1]!=null);
+
+  const ladder = (S.targets||[]).length
+    ? `<div class="tw"><table><thead><tr><th></th><th>الهدف</th><th>النسبة</th><th>المصدر</th><th>الاحتمال</th><th>المجال</th><th>الأفق</th><th>وسيط الجلسات</th><th>حالات</th></tr></thead><tbody>${
+        S.targets.map(t=>`<tr><td>${t.reachable_in_session?'<span class="pill ok">⚡ جلسة</span>':''}</td>
+          <td class="up">${n(t.target)}</td><td>${pct(t.pct)}</td><td><span class="pill">${esc(t.basis)}</span></td>
+          <td><b>${plain(t.p,0)}</b></td><td><span class="num">${t.ci_lo}–${t.ci_hi}%</span></td>
+          <td>${t.horizon} ج</td><td>${t.median_days??'—'}</td><td>${t.n}</td></tr>`).join('')
+      }</tbody></table></div>`
+    : '<div class="empty">لا يوجد تاريخ كافٍ لبناء سُلّم المستهدفات.</div>';
+
+  return `<div class="sheet">
+    <div class="head">
+      <div><h3>${esc(q.symbol)}<span class="nm">${esc(q.name)}</span></h3>
+        <div class="sub"><span class="pill">${esc(q.industry||q.sector||'')}</span>
+          <span>الحد اليومي <span class="num">±${S.daily_band??'—'}%</span></span>
+          <span>فني <span class="num">${n(g.technical,0)}</span>/100</span>
+          <span>مالي <span class="num">${g.fundamental==null?'—':n(g.fundamental,0)}</span>/100</span></div></div>
+      <div class="px">${n(q.close)} ${pct(q.change_pct)}</div>
+      <button class="close" type="button" onclick="closeSheet()">إغلاق ✕</button>
+    </div>
+    ${S.excluded_reason?`<div class="warn">⛔ مستبعد من الترشيح — ${esc(S.excluded_reason)}.</div>`:''}
+
+    <h4>هيعمل +٥% بكرة؟</h4>${five}${why}
+
+    <h4>خطة الصفقة</h4>
+    <div class="grid">
+      ${kv('دخول فوق', n(P.entry_high))}
+      ${kv('وقف الخسارة', `<span class="down">${n(P.stop_loss)}</span>`, `${pct(P.sl_pct)} · ${esc(P.sl_basis)}`)}
+      ${kv('جني أرباح ١', `<span class="up">${n(P.target1)}</span>`, `${pct(P.t1_pct)} · ${esc(P.t1_basis)}`)}
+      ${kv('جني أرباح ٢', `<span class="up">${n(P.target2)}</span>`, `${pct(P.t2_pct)} · ${esc(P.t2_basis)}`)}
+      ${kv('R:R', n(P.rr_ratio))}
+      ${kv('الكمية بمخاطرة ١%', `<span class="num">${(pos.shares??0).toLocaleString('en')}</span> سهم`, `تكلفة ${n(pos.cost,0)} ج${pos.thin?' · ⚠ سيولة ضعيفة':''}`)}
+    </div>
+    <h4>احتمال الخطة خلال ${H} جلسات</h4>${verdict}
+
+    <h4>كل مقاومة فوق السعر</h4>${ladder}
+
+    <h4>فني</h4>
+    <div class="grid">
+      ${kv('RSI(14)', n(q.rsi,1), rsiTag)}
+      ${kv('MACD', n(q.macd,3), q.macd>q.macd_signal?'<span class="up">صاعد</span>':'<span class="down">هابط</span>')}
+      ${kv('EMA20', n(q.ema20), above('ema20'))}${kv('EMA50', n(q.ema50), above('ema50'))}${kv('EMA200', n(q.ema200), above('ema200'))}
+      ${kv('قمة الشهر', n(q.high_1m))}${kv('قمة ٥٢ أسبوع', n(q.high_52w))}
+      ${kv('الحجم', `<span class="num">${(q.volume??0).toLocaleString('en')}</span>`, `قيمة ${n((q.value_traded??0)/1e6,1)}M ج`)}
+    </div>
+
+    ${fundPairs.length?`<h4>مالي · ${esc(g.label||'')} (تغطية ${n(g.coverage,0)}%)</h4>
+      <div class="grid">${fundPairs.map(([k,v,u])=>kv(k, `${n(v)}${u}`)).join('')}</div>`:''}
+  </div>`;
+}
+
+function closeSheet(){ $('#sheet').innerHTML=''; history.replaceState(null,'',location.pathname+location.search); }
+
+$('#symform').addEventListener('submit', e=>{ e.preventDefault(); lookup($('#sym').value); });
+$('#five').addEventListener('click', e=>{
+  const el = e.target.closest('.sym'); if(!el) return;
+  $('#sym').value = el.dataset.sym; lookup(el.dataset.sym);
+});
+addEventListener('hashchange', ()=>{ const h=location.hash.slice(1); if(h) lookup(h); });
+
+$('#theme').addEventListener('click', ()=>{
+  const cur = document.documentElement.getAttribute('data-theme');
+  const dark = cur ? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+});
+
+async function refresh(silent){
+  const btn = $('#reload');
+  if(!silent){ btn.disabled = true; btn.textContent = 'جاري التحديث…'; }
+  try{
+    const r = await fetch('./latest.json?t=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    const next = await r.json();
+    if(!next.tomorrow) throw new Error('bad payload');
+    D = next; paint();
+    if(!silent) flash('تم التحديث');
+  }catch(e){ if(!silent) flash('مفيش ملف أحدث'); }
+  finally{ btn.disabled = false; btn.textContent = 'تحديث'; }
+}
+function flash(msg){
+  const el = $('#flash'); el.textContent = msg; el.hidden = false;
+  clearTimeout(flash.t); flash.t = setTimeout(()=>{ el.hidden = true; }, 2600);
+}
+$('#reload').addEventListener('click', ()=>refresh(false));
+
+paint();
+refresh(true);
+loadIndex();
+if(location.hash.length>1){ $('#sym').value = location.hash.slice(1); lookup(location.hash.slice(1)); }
+</script>
