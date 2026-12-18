@@ -1,3 +1,38 @@
+# EGX Marsad — Egyptian stock screener with measured odds
+
+A daily screener for the Egyptian Exchange (EGX). It scans every listed stock, scores it, picks five candidates for a +5% move, and gives each one an entry, stop and targets, with the probability of hitting the target taken from the stock's own history.
+
+**Live:** https://egx-marsad.vercel.app
+
+## How it works
+
+1. **Data:** one scan of all EGX stocks from TradingView; price history from yfinance for the statistics.
+2. **Score (100 points):** six independent parts: trend, momentum, volume, position, liquidity and trade quality. Very high momentum and volume are penalised, so it doesn't buy tops.
+3. **Levels:** the stop is the nearest real support under the price and the target the nearest real resistance above it, so risk/reward is a real number, not a fixed ATR multiple.
+4. **Probabilities from two sources:**
+   - **History:** find similar past days for the same stock (RSI, volume, relation to MA50), drop overlapping cases, and walk each one day by day to see whether the target or the stop came first.
+   - **Formula:** the closed-form barrier probability for a random walk with a finite horizon.
+5. **Tracking:** every day's picks are saved in `snapshots/` so performance can be measured later.
+
+## Stack
+
+Python, pandas, Jupyter, Plotly (HTML reports), Excel export, a static site on Vercel.
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+jupyter notebook egx_analysis.ipynb
+```
+
+Run the setup cells in order, then the full-run cell. Output goes to `reports/`, `snapshots/` and `web/`.
+
+## Disclaimer
+
+This is a personal research tool, not investment advice.
+
+---
+
 # نظام تحليل البورصة المصرية (EGX)
 
 كل المشروع في نوتبوك واحد: **`egx_analysis.ipynb`**.
