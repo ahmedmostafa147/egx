@@ -1,3 +1,5 @@
+![EGX Marsad](docs/banner.jpg)
+
 # EGX Marsad — Egyptian stock screener with measured odds
 
 A daily screener for the Egyptian Exchange (EGX). It scans every listed stock, scores it, picks five candidates for a +5% move, and gives each one an entry, stop and targets, with the probability of hitting the target taken from the stock's own history.
